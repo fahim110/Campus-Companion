@@ -1,0 +1,555 @@
+// =====================================================================
+// Campus Companion - central database schema (Group 08, CSE471, Fall 2026)
+// Database: MariaDB / MySQL (Prisma provider "mysql")
+// Rule: add your models in YOUR section only. Changes go through Pull Requests.
+// =====================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------
+// ENUMS
+// ---------------------------------------------------------------------
+enum Role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum OrganizationType {
+  DEPARTMENT
+  CLUB
+  FACULTY
+  UNIVERSITY_ORGANIZATION
+  COMPANY
+  NGO
+  OTHER_INSTITUTION
+}
+
+enum ResourceType {
+  LECTURE_NOTE
+  SLIDES
+  PAST_PAPER
+  LAB_REPORT
+  STUDY_GUIDE
+  BOOK_REFERENCE
+  OTHER
+}
+
+enum RequestStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum OpportunityScope {
+  ON_CAMPUS
+  OFF_CAMPUS
+}
+
+enum OpportunityCategory {
+  COMPETITION
+  SCHOLARSHIP
+  INTERNSHIP
+  JOB
+  WORKSHOP
+  SEMINAR
+  CLUB_ACTIVITY
+  VOLUNTEERING
+  RESEARCH
+  OTHER
+}
+
+enum EngagementType {
+  VIEW
+  SAVE
+  REGISTRATION_CLICK
+}
+
+enum ApplicationStatus {
+  SAVED
+  APPLIED
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  REJECTED
+  WITHDRAWN
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum CalendarSource {
+  TASK
+  OPPORTUNITY
+  CUSTOM
+}
+
+enum ReminderChannel {
+  EMAIL
+  IN_APP
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  CANCELLED
+}
+
+enum AchievementCategory {
+  ACADEMIC
+  EXTRACURRICULAR
+  PROFESSIONAL
+}
+
+// =====================================================================
+// COMMON WORKFLOWS (shared by everyone): users, roles, moderation
+// Owner: whoever builds login/registration (agree as a group)
+// =====================================================================
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(STUDENT)
+  studentId    String?  @unique // university ID, students only
+  department   String?
+  bio          String?  @db.Text
+  interests    String?  @db.Text // comma separated, used by recommendations
+  avatarUrl    String?  @db.VarChar(500)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  organizerProfile   OrganizerProfile?  @relation("OrganizerUser")
+  verifiedOrganizers OrganizerProfile[] @relation("OrganizerVerifiedBy")
+  auditLogs          AuditLog[]
+  reportsFiled       Report[]           @relation("ReportReporter")
+  reportsReviewed    Report[]           @relation("ReportReviewer")
+  userCourses        UserCourse[]
+
+  // Module: resources (member 1)
+  resources         Resource[]
+  bookmarks         ResourceBookmark[]
+  resourceFeedbacks ResourceFeedback[]
+  resourceViews     ResourceView[]
+
+  // Module: tutoring + discussion (member 2)
+  tutorProfile TutorProfile?
+  requestsSent TutoringRequest[]
+  ratingsGiven TutorRating[]
+  questions    Question[]
+  answers      Answer[]
+
+  // Module: opportunities (member 3)
+  opportunities      Opportunity[]
+  engagements        OpportunityEngagement[]
+  savedOpportunities SavedOpportunity[]
+
+  // Module: tasks, calendar, reminders, portfolio (member 4)
+  tasks          Task[]
+  calendarEvents CalendarEvent[]
+  reminders      Reminder[]
+  achievements   Achievement[]
+  googleAccount  GoogleCalendarAccount?
+}
+
+model OrganizerProfile {
+  id               Int              @id @default(autoincrement())
+  userId           Int              @unique
+  user             User             @relation("OrganizerUser", fields: [userId], references: [id], onDelete: Cascade)
+  organizationName String
+  organizationType OrganizationType
+  website          String?          @db.VarChar(500)
+  isVerified       Boolean          @default(false)
+  verifiedById     Int?
+  verifiedBy       User?            @relation("OrganizerVerifiedBy", fields: [verifiedById], references: [id])
+  verifiedAt       DateTime?
+  createdAt        DateTime         @default(now())
+}
+
+model Course {
+  id         Int     @id @default(autoincrement())
+  code       String  @unique // e.g. CSE220
+  name       String
+  department String?
+
+  userCourses UserCourse[]
+  resources   Resource[]
+  questions   Question[]
+  tasks       Task[]
+}
+
+// Courses a student selected (used by recommendations and discussion)
+model UserCourse {
+  userId   Int
+  courseId Int
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+}
+
+// Reported content for admin moderation (resource, question or answer)
+model Report {
+  id           Int          @id @default(autoincrement())
+  reporterId   Int
+  reporter     User         @relation("ReportReporter", fields: [reporterId], references: [id])
+  reason       String       @db.Text
+  status       ReportStatus @default(OPEN)
+  resourceId   Int?
+  resource     Resource?    @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  questionId   Int?
+  question     Question?    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answerId     Int?
+  answer       Answer?      @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  reviewedById Int?
+  reviewedBy   User?        @relation("ReportReviewer", fields: [reviewedById], references: [id])
+  reviewNote   String?      @db.Text
+  createdAt    DateTime     @default(now())
+  reviewedAt   DateTime?
+
+  @@index([status])
+}
+
+// Important admin changes are stored here (account changes, verifications, moderation)
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  adminId    Int
+  admin      User     @relation(fields: [adminId], references: [id])
+  action     String   @db.VarChar(100)
+  targetType String   @db.VarChar(50)
+  targetId   Int?
+  details    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([adminId])
+}
+
+// =====================================================================
+// MEMBER 1: resource repository, search, bookmarks, feedback, recommendations
+// =====================================================================
+model Resource {
+  id          Int          @id @default(autoincrement())
+  uploaderId  Int
+  uploader    User         @relation(fields: [uploaderId], references: [id])
+  courseId    Int?
+  course      Course?      @relation(fields: [courseId], references: [id])
+  title       String
+  description String?      @db.Text
+  type        ResourceType @default(OTHER)
+  fileUrl     String       @db.VarChar(500)
+  fileName    String
+  fileSize    Int?
+  mimeType    String?
+  isHidden    Boolean      @default(false) // set by admin moderation
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now()) @updatedAt
+
+  bookmarks ResourceBookmark[]
+  feedbacks ResourceFeedback[]
+  views     ResourceView[]
+  reports   Report[]
+
+  @@index([courseId])
+  @@index([type])
+}
+
+model ResourceBookmark {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId Int
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, resourceId])
+}
+
+model ResourceFeedback {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId Int
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  rating     Int // 1 to 5, validate in the API
+  comment    String?  @db.Text
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, resourceId])
+}
+
+// Platform activity used for recommendations
+model ResourceView {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resourceId Int
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  viewedAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([resourceId])
+}
+
+// =====================================================================
+// MEMBER 2 (Fahim): tutoring directory, requests, ratings, discussion board
+// =====================================================================
+model TutorProfile {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @unique
+  user         User     @relation(fields: [userId], references: [id])
+  subjects     String
+  courses      String
+  expertise    String
+  experience   String   @db.Text
+  availability String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  requests TutoringRequest[]
+  ratings  TutorRating[]
+}
+
+model TutoringRequest {
+  id            Int           @id @default(autoincrement())
+  studentId     Int
+  student       User          @relation(fields: [studentId], references: [id])
+  tutorId       Int
+  tutor         TutorProfile  @relation(fields: [tutorId], references: [id])
+  subject       String
+  course        String
+  description   String        @db.Text
+  preferredTime String
+  status        RequestStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+
+  rating TutorRating?
+
+  @@index([status])
+}
+
+// One rating per completed request
+model TutorRating {
+  id        Int             @id @default(autoincrement())
+  requestId Int             @unique
+  request   TutoringRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  studentId Int
+  student   User            @relation(fields: [studentId], references: [id])
+  tutorId   Int
+  tutor     TutorProfile    @relation(fields: [tutorId], references: [id])
+  rating    Int // 1 to 5, validate in the API
+  comment   String?         @db.Text
+  createdAt DateTime        @default(now())
+
+  @@index([tutorId])
+}
+
+model Question {
+  id         Int      @id @default(autoincrement())
+  courseId   Int
+  course     Course   @relation(fields: [courseId], references: [id])
+  authorId   Int
+  author     User     @relation(fields: [authorId], references: [id])
+  title      String
+  body       String   @db.Text
+  isResolved Boolean  @default(false)
+  isHidden   Boolean  @default(false) // set by admin moderation
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  answers Answer[]
+  reports Report[]
+
+  @@index([courseId])
+}
+
+model Answer {
+  id         Int      @id @default(autoincrement())
+  questionId Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  authorId   Int
+  author     User     @relation(fields: [authorId], references: [id])
+  body       String   @db.Text
+  isAccepted Boolean  @default(false)
+  isHidden   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  reports Report[]
+
+  @@index([questionId])
+}
+
+// =====================================================================
+// MEMBER 3: opportunities, search, engagement analytics, saved/tracking
+// =====================================================================
+model Opportunity {
+  id               Int                 @id @default(autoincrement())
+  organizerId      Int
+  organizer        User                @relation(fields: [organizerId], references: [id])
+  scope            OpportunityScope
+  category         OpportunityCategory
+  isAcademic       Boolean             @default(true)
+  title            String
+  description      String              @db.Text
+  organizationName String
+  registrationUrl  String              @db.VarChar(500)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  deadline         DateTime?
+  locationName     String?
+  address          String?
+  latitude         Float? // from OpenStreetMap Nominatim
+  longitude        Float?
+  isPublished      Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @default(now()) @updatedAt
+
+  engagements    OpportunityEngagement[]
+  saved          SavedOpportunity[]
+  calendarEvents CalendarEvent[]
+  reminders      Reminder[]
+
+  @@index([scope, category])
+  @@index([deadline])
+}
+
+model OpportunityEngagement {
+  id            Int            @id @default(autoincrement())
+  opportunityId Int
+  opportunity   Opportunity    @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  userId        Int?
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type          EngagementType
+  createdAt     DateTime       @default(now())
+
+  @@index([opportunityId, type])
+}
+
+model SavedOpportunity {
+  id            Int               @id @default(autoincrement())
+  userId        Int
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunityId Int
+  opportunity   Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  status        ApplicationStatus @default(SAVED)
+  notes         String?           @db.Text
+  appliedAt     DateTime?
+  savedAt       DateTime          @default(now())
+  updatedAt     DateTime          @default(now()) @updatedAt
+
+  @@unique([userId, opportunityId])
+}
+
+// =====================================================================
+// MEMBER 4: tasks, calendar (Google Calendar), reminders, portfolio
+// =====================================================================
+model Task {
+  id          Int          @id @default(autoincrement())
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId    Int?
+  course      Course?      @relation(fields: [courseId], references: [id])
+  title       String
+  description String?      @db.Text
+  dueAt       DateTime
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(TODO)
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now()) @updatedAt
+
+  calendarEvents CalendarEvent[]
+  reminders      Reminder[]
+
+  @@index([userId, dueAt])
+}
+
+model CalendarEvent {
+  id            Int            @id @default(autoincrement())
+  userId        Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title         String
+  description   String?        @db.Text
+  startsAt      DateTime
+  endsAt        DateTime?
+  allDay        Boolean        @default(false)
+  source        CalendarSource @default(CUSTOM)
+  taskId        Int?
+  task          Task?          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  opportunityId Int?
+  opportunity   Opportunity?   @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  googleEventId String?
+  createdAt     DateTime       @default(now())
+
+  @@index([userId, startsAt])
+}
+
+model Reminder {
+  id            Int             @id @default(autoincrement())
+  userId        Int
+  user          User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  taskId        Int?
+  task          Task?           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  opportunityId Int?
+  opportunity   Opportunity?    @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  message       String
+  remindAt      DateTime
+  channel       ReminderChannel @default(IN_APP)
+  status        ReminderStatus  @default(PENDING)
+  sentAt        DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@index([status, remindAt])
+}
+
+// Google Calendar link. Store tokens encrypted, never in plain text.
+model GoogleCalendarAccount {
+  id                    Int       @id @default(autoincrement())
+  userId                Int       @unique
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  googleEmail           String
+  accessTokenEncrypted  String    @db.Text
+  refreshTokenEncrypted String?   @db.Text
+  expiresAt             DateTime?
+  calendarId            String?
+  connectedAt           DateTime  @default(now())
+}
+
+model Achievement {
+  id          Int                 @id @default(autoincrement())
+  userId      Int
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  category    AchievementCategory
+  description String?             @db.Text
+  achievedOn  DateTime
+  evidenceUrl String?             @db.VarChar(500)
+  createdAt   DateTime            @default(now())
+
+  @@index([userId])
+}

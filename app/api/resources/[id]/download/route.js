@@ -1,0 +1,39 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAuth } from "@/lib/auth";
+import { readResourceFile } from "@/lib/resource-files";
+
+// Stream a resource only after checking that the user may see it.
+export async function GET(request, { params }) {
+  const { user, error } = await requireAuth(request);
+  if (error) return error;
+
+  const { id: rawId } = await params;
+  const id = Number(rawId);
+  if (!Number.isInteger(id) || id < 1) {
+    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  }
+
+  const resource = await prisma.resource.findUnique({ where: { id } });
+  if (!resource || (resource.isHidden && user.role !== "ADMIN" && resource.uploaderId !== user.id)) {
+    return NextResponse.json({ error: "Resource not found." }, { status: 404 });
+  }
+
+  try {
+    const file = await readResourceFile(id);
+    const fallbackName = resource.fileName
+      .replace(/[^\x20-\x7E]/g, "_")
+      .replace(/[\\"\r\n]/g, "_");
+    const encodedName = encodeURIComponent(resource.fileName).replace(/'/g, "%27");
+    return new Response(new Uint8Array(file), {
+      headers: {
+        "Content-Type": resource.mimeType || "application/octet-stream",
+        "Content-Disposition": `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
+        "Content-Length": String(file.byteLength),
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch {
+    return NextResponse.json({ error: "The stored file could not be found." }, { status: 404 });
+  }
+}

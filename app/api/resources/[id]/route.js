@@ -93,11 +93,14 @@ export async function PUT(request, { params }) {
     if (body.courseCode === null || body.courseCode === "") {
       data.courseId = null;
     } else if (typeof body.courseCode === "string") {
-      const course = await prisma.course.findUnique({
-        where: { code: body.courseCode.trim().toUpperCase() },
+      const code = body.courseCode.trim().toUpperCase();
+      if (code.length > 100) return NextResponse.json({ error: "Course must be 100 characters or fewer." }, { status: 400 });
+      const course = await prisma.course.upsert({
+        where: { code },
+        update: {},
+        create: { code, name: code },
         select: { id: true },
       });
-      if (!course) return NextResponse.json({ error: "That course code does not exist." }, { status: 400 });
       data.courseId = course.id;
     } else {
       return NextResponse.json({ error: "Course code must be text or null." }, { status: 400 });

@@ -2,7 +2,7 @@
 
 This guide describes the resource repository and search routes for Module 1 Feature 1 and Module 2 Feature 1. The routes use the existing `Resource`, `Course`, and `User` models in `prisma/schema.prisma`; they do not add or change database fields.
 
-The simple browser page at `/` lets you register or sign in, upload and manage resources, search the repository, and look up book references. It is a test screen for the APIs; styling and the finished product UI can come later.
+The simple browser page at `/` lets you register or sign in, upload and manage resources, search the repository, look up Open Library books, save them to your library, and remove saved books. It is a test screen for the APIs; styling and the finished product UI can come later.
 
 ## Before making requests
 
@@ -24,6 +24,9 @@ Resource types must match the Prisma enum:
 | `DELETE /api/resources/{id}` | Delete the resource and its uploaded file |
 | `GET /api/resources/{id}/download` | Download the uploaded file |
 | `GET /api/books/search?q=...` | Search book references through Open Library |
+| `GET /api/books/saved` | List the signed-in user's saved books |
+| `POST /api/books/saved` | Save a book returned by Open Library |
+| `DELETE /api/books/saved/{id}` | Remove one of the signed-in user's saved books |
 
 ### Browse and search
 
@@ -72,7 +75,9 @@ Example:
 GET /api/books/search?q=operating+systems&limit=5
 ```
 
-The server requests book records from Open Library's Search API and returns the title, authors, first publication year, ISBN, and cover URL when available. Results are not stored in the Campus Companion database. Open Library documents this search endpoint at <https://openlibrary.org/dev/docs/api/search>.
+The server requests book records from Open Library's Search API and returns the title, authors, first publication year, ISBN, and cover URL when available. Searching does not save results automatically. Use **Save book** to save a selected result to the signed-in user's library, then use **My saved books** to view or remove it. Open Library documents the search endpoint at <https://openlibrary.org/dev/docs/api/search>.
+
+Saved books use the existing Resource model with type `BOOK_REFERENCE`. The Open Library URL is stored in `fileUrl`, the title in `fileName`, and author/year/ISBN details in `description`. The uploader ID comes from the session, so each user sees and deletes only their own saved books. These personal Open Library entries are excluded from the shared resource listing and detail/download routes. Uploaded book references remain shared resources. This reuses the current project schema and needs no database migration.
 
 ## How to explain the design
 

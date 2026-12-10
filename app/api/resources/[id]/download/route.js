@@ -15,7 +15,8 @@ export async function GET(request, { params }) {
   }
 
   const resource = await prisma.resource.findUnique({ where: { id } });
-  if (!resource || (resource.isHidden && user.role !== "ADMIN" && resource.uploaderId !== user.id)) {
+  const isSavedLibraryBook = resource?.type === "BOOK_REFERENCE" && resource.fileUrl.startsWith("https://openlibrary.org/");
+  if (!resource || isSavedLibraryBook || (resource.isHidden && user.role !== "ADMIN" && resource.uploaderId !== user.id)) {
     return NextResponse.json({ error: "Resource not found." }, { status: 404 });
   }
 

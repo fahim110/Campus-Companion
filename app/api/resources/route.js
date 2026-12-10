@@ -49,6 +49,17 @@ export async function GET(request) {
   }
 
   const conditions = [];
+  // Open Library saves are personal library entries, not shared uploaded resources.
+  // Match the domain anywhere in the URL to cover older saved rows that may
+  // have a slightly different URL format (for example, a missing trailing slash).
+  conditions.push({
+    NOT: {
+      AND: [
+        { type: "BOOK_REFERENCE" },
+        { fileUrl: { contains: "openlibrary.org" } },
+      ],
+    },
+  });
   if (user.role !== "ADMIN") {
     // Students can still find resources hidden by moderation if they uploaded them.
     conditions.push({ OR: [{ isHidden: false }, { uploaderId: user.id }] });

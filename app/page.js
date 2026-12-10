@@ -19,6 +19,20 @@ async function apiRequest(url, options = {}) {
   return body;
 }
 
+// Defense in depth: personal Open Library saves must never show in the shared list.
+function isPersonalBookSave(resource) {
+  if (resource.type !== "BOOK_REFERENCE") return false;
+  try {
+    return new URL(resource.fileUrl).hostname.toLowerCase() === "openlibrary.org";
+  } catch {
+    return false;
+  }
+}
+
+function sharedResourcesOnly(items = []) {
+  return items.filter((resource) => !isPersonalBookSave(resource));
+}
+
 const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900";
 const buttonClass = "rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
 
@@ -41,21 +55,27 @@ export default function Home() {
 
   const [bookQuery, setBookQuery] = useState("");
   const [books, setBooks] = useState([]);
+  const [savedBooks, setSavedBooks] = useState([]);
   const [bookMessage, setBookMessage] = useState("");
   const [isSearchingBooks, setIsSearchingBooks] = useState(false);
+  const [savingBookKey, setSavingBookKey] = useState("");
+  const [deletingBookId, setDeletingBookId] = useState(null);
 
   useEffect(() => {
     async function checkSession() {
       try {
         const result = await apiRequest("/api/auth/me", { cache: "no-store" });
         setUser(result.user);
-        const [filterResult, resourceResult] = await Promise.all([
+        const [filterResult, resourceResult, savedBookResult] = await Promise.all([
           apiRequest("/api/resources/filters"),
           apiRequest("/api/resources"),
+          apiRequest("/api/books/saved"),
         ]);
         setCourses(filterResult.courses);
-        setResources(resourceResult.resources);
-        setResourceTotal(resourceResult.total);
+        const sharedResources = sharedResourcesOnly(resourceResult.resources);
+        setResources(sharedResources);
+        setResourceTotal(Math.max(0, resourceResult.total - (resourceResult.resources.length - sharedResources.length)));
+        setSavedBooks(savedBookResult.books);
       } catch (error) {
         // A 401 is the normal signed-out state; other errors usually mean the local API or DB is not ready.
         if (!String(error.message).includes("Not authenticated")) {
@@ -79,8 +99,9 @@ export default function Home() {
       if (filters.type ?? resourceType) params.set("type", filters.type ?? resourceType);
       params.set("sort", filters.sort ?? sort);
       const result = await apiRequest(`/api/resources?${params.toString()}`, { cache: "no-store" });
-      setResources(result.resources);
-      setResourceTotal(result.total);
+      const sharedResources = sharedResourcesOnly(result.resources);
+      setResources(sharedResources);
+      setResourceTotal(Math.max(0, result.total - (result.resources.length - sharedResources.length)));
     } catch (error) {
       setNotice(error.message);
       setNoticeIsError(true);
@@ -97,6 +118,11 @@ export default function Home() {
       setNotice(error.message);
       setNoticeIsError(true);
     }
+  }
+
+  async function loadSavedBooks() {
+    const result = await apiRequest("/api/books/saved", { cache: "no-store" });
+    setSavedBooks(result.books);
   }
 
   async function handleAuth(event) {
@@ -117,7 +143,11 @@ export default function Home() {
       setUser(result.user);
       setNotice(authMode === "login" ? "Signed in." : "Student account created and signed in.");
       setNoticeIsError(false);
-      await Promise.all([loadFilterValues(), loadResources({ keyword: "", courseCode: "", type: "" })]);
+      await Promise.all([
+        loadFilterValues(),
+        loadResources({ keyword: "", courseCode: "", type: "" }),
+        loadSavedBooks(),
+      ]);
     } catch (error) {
       setNotice(error.message);
       setNoticeIsError(true);
@@ -132,6 +162,8 @@ export default function Home() {
       setUser(null);
       setResources([]);
       setResourceTotal(0);
+      setSavedBooks([]);
+      setBooks([]);
       setNotice("You are signed out.");
       setNoticeIsError(false);
     } catch (error) {
@@ -181,6 +213,43 @@ export default function Home() {
       setBooks([]);
     } finally {
       setIsSearchingBooks(false);
+    }
+  }
+
+  async function handleSaveBook(book) {
+    if (!book.key) return;
+    setSavingBookKey(book.key);
+    try {
+      const result = await apiRequest("/api/books/saved", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(book),
+      });
+      setSavedBooks((current) => [result.book, ...current]);
+      setNotice("Book saved to your library.");
+      setNoticeIsError(false);
+      await loadResources();
+    } catch (error) {
+      setNotice(error.message);
+      setNoticeIsError(true);
+    } finally {
+      setSavingBookKey("");
+    }
+  }
+
+  async function handleDeleteSavedBook(book) {
+    setDeletingBookId(book.id);
+    try {
+      await apiRequest(`/api/books/saved/${book.id}`, { method: "DELETE" });
+      setSavedBooks((current) => current.filter((savedBook) => savedBook.id !== book.id));
+      setNotice("Book removed from your library.");
+      setNoticeIsError(false);
+      await loadResources();
+    } catch (error) {
+      setNotice(error.message);
+      setNoticeIsError(true);
+    } finally {
+      setDeletingBookId(null);
     }
   }
 
@@ -280,6 +349,14 @@ export default function Home() {
                           <p className="font-medium">{book.title}</p>
                           <p className="text-sm text-slate-600">{book.authors.join(", ") || "Author not listed"}</p>
                           {book.firstPublishYear ? <p className="text-xs text-slate-500">First published {book.firstPublishYear}</p> : null}
+                          <button
+                            className="mt-2 text-sm font-semibold text-blue-700 underline disabled:text-slate-400"
+                            disabled={!book.key || savingBookKey === book.key || savedBooks.some((savedBook) => savedBook.key === book.key)}
+                            onClick={() => handleSaveBook(book)}
+                            type="button"
+                          >
+                            {savingBookKey === book.key ? "Saving…" : savedBooks.some((savedBook) => savedBook.key === book.key) ? "Saved" : "Save book"}
+                          </button>
                         </div>
                       </li>
                     ))}
@@ -287,6 +364,38 @@ export default function Home() {
                 ) : null}
               </section>
             </div>
+
+            <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold">My saved books</h2>
+                  <p className="mt-1 text-sm text-slate-600">{savedBooks.length} saved book{savedBooks.length === 1 ? "" : "s"}</p>
+                </div>
+              </div>
+              {savedBooks.length === 0 ? (
+                <p className="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">No saved books yet. Search above and choose Save book.</p>
+              ) : (
+                <ul className="mt-3 divide-y divide-slate-200">
+                  {savedBooks.map((book) => (
+                    <li className="flex flex-wrap items-start justify-between gap-3 py-3" key={book.id}>
+                      <div>
+                        <p className="font-medium">{book.title}</p>
+                        {book.details ? <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{book.details}</p> : null}
+                        <a className="mt-1 inline-block text-sm text-blue-700 underline" href={book.bookUrl} target="_blank" rel="noreferrer">Open in Open Library</a>
+                      </div>
+                      <button
+                        className="rounded-lg border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        disabled={deletingBookId === book.id}
+                        onClick={() => handleDeleteSavedBook(book)}
+                        type="button"
+                      >
+                        {deletingBookId === book.id ? "Removing…" : "Remove"}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
             <section className="mt-6 rounded-2xl bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-end justify-between gap-3">
@@ -332,6 +441,7 @@ function ResourceCard({ resource, user, onChanged, onMessage }) {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const canManage = user.id === resource.uploader.id || user.role === "ADMIN";
+  const isSavedLibraryBook = resource.type === "BOOK_REFERENCE" && resource.fileUrl.startsWith("https://openlibrary.org/");
 
   async function saveChanges(event) {
     event.preventDefault();
@@ -389,10 +499,17 @@ function ResourceCard({ resource, user, onChanged, onMessage }) {
                 {resource.type.replaceAll("_", " ")} · {resource.course?.code || "No course"} · uploaded by {resource.uploader.name}
               </p>
             </div>
-            <a className="text-sm font-semibold text-blue-700 underline" href={resource.fileUrl}>Download {resource.fileName}</a>
+            <a
+              className="text-sm font-semibold text-blue-700 underline"
+              href={resource.fileUrl}
+              target={isSavedLibraryBook ? "_blank" : undefined}
+              rel={isSavedLibraryBook ? "noreferrer" : undefined}
+            >
+              {isSavedLibraryBook ? "Open book reference" : `Download ${resource.fileName}`}
+            </a>
           </div>
           {resource.description ? <p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{resource.description}</p> : null}
-          {canManage ? <div className="mt-3 flex gap-3 text-sm"><button className="text-blue-700 underline" onClick={() => setEditing(true)}>Edit details</button><button className="text-red-700 underline" onClick={deleteResource}>Delete</button></div> : null}
+          {canManage && !isSavedLibraryBook ? <div className="mt-3 flex gap-3 text-sm"><button className="text-blue-700 underline" onClick={() => setEditing(true)}>Edit details</button><button className="text-red-700 underline" onClick={deleteResource}>Delete</button></div> : null}
         </>
       )}
     </article>

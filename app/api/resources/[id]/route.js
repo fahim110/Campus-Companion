@@ -32,6 +32,8 @@ async function findVisibleResource(id, user) {
   if (!Number.isInteger(id) || id < 1) return null;
   const resource = await prisma.resource.findUnique({ where: { id }, include: resourceRelations });
   if (!resource) return null;
+  // Personal Open Library saves are served only by /api/books/saved.
+  if (resource.type === "BOOK_REFERENCE" && resource.fileUrl.startsWith("https://openlibrary.org/")) return null;
   if (resource.isHidden && user.role !== "ADMIN" && resource.uploaderId !== user.id) return null;
   return resource;
 }

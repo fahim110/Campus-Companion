@@ -2,7 +2,7 @@
 
 This guide describes the resource repository and search routes for Module 1 Feature 1 and Module 2 Feature 1. The routes use the existing `Resource`, `Course`, and `User` models in `prisma/schema.prisma`; they do not add or change database fields.
 
-The simple browser page at `/` lets you register or sign in, upload and manage resources, search the repository, look up Open Library books, save them to your library, and remove saved books. It is a test screen for the APIs; styling and the finished product UI can come later.
+The browser page at `/` lets users register or sign in, browse shared resources, upload and manage their own resources, search resources and Open Library books together, and manage their private saved-book list.
 
 ## Before making requests
 
@@ -47,10 +47,10 @@ Send `multipart/form-data` with:
 | `file` | Yes | PDF, Word, PowerPoint, text, or image file; maximum 10 MB |
 | `title` | Yes | Resource title, up to 200 characters |
 | `description` | No | Description, up to 5000 characters |
-| `courseCode` | No | Existing course code, such as `CSE321` |
+| `courseCode` | No | Course name or code entered by the uploader, such as `CSE321` |
 | `type` | No | One of the resource types above; defaults to `OTHER` |
 
-Only a signed-in student can upload. The database record uses `uploaderId` from the session, `courseId` from the matched course, and the existing file metadata fields. The API creates the record first to get its numeric ID, stores the file under that ID, then sets `fileUrl` to its download route.
+Only a signed-in student can upload. The database record uses `uploaderId` from the session, creates or reuses a `Course` record from the entered course text when provided, and stores the existing file metadata fields. The API creates the resource first to get its numeric ID, stores the file under that ID, then sets `fileUrl` to its download route.
 
 ### Edit
 

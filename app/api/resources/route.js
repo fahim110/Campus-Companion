@@ -38,6 +38,7 @@ export async function GET(request) {
   const courseCode = (params.get("courseCode") ?? "").trim().toUpperCase();
   const type = params.get("type");
   const sort = params.get("sort") ?? "newest";
+  const mineOnly = params.get("mine") === "true";
   const page = Math.max(Number.parseInt(params.get("page") ?? "1", 10) || 1, 1);
   const limit = Math.min(Math.max(Number.parseInt(params.get("limit") ?? "10", 10) || 10, 1), 50);
 
@@ -49,6 +50,7 @@ export async function GET(request) {
   }
 
   const conditions = [];
+  if (mineOnly) conditions.push({ uploaderId: user.id });
   // Open Library saves are personal library entries, not shared uploaded resources.
   // Match the domain anywhere in the URL to cover older saved rows that may
   // have a slightly different URL format (for example, a missing trailing slash).
@@ -60,6 +62,8 @@ export async function GET(request) {
       ],
     },
   });
+  // Hide the old seeded demo row until the one-time cleanup seed is run.
+  conditions.push({ NOT: { fileUrl: { startsWith: "https://example.com/files/" } } });
   if (user.role !== "ADMIN") {
     // Students can still find resources hidden by moderation if they uploaded them.
     conditions.push({ OR: [{ isHidden: false }, { uploaderId: user.id }] });
@@ -70,6 +74,7 @@ export async function GET(request) {
         { title: { contains: keyword } },
         { description: { contains: keyword } },
         { course: { is: { code: { contains: keyword } } } },
+        { course: { is: { name: { contains: keyword } } } },
         { uploader: { is: { name: { contains: keyword } } } },
       ],
     });
@@ -144,8 +149,13 @@ export async function POST(request) {
 
   let courseId = null;
   if (courseCode) {
-    const course = await prisma.course.findUnique({ where: { code: courseCode }, select: { id: true } });
-    if (!course) return NextResponse.json({ error: "That course code does not exist." }, { status: 400 });
+    if (courseCode.length > 100) return NextResponse.json({ error: "Course must be 100 characters or fewer." }, { status: 400 });
+    const course = await prisma.course.upsert({
+      where: { code: courseCode },
+      update: {},
+      create: { code: courseCode, name: courseCode },
+      select: { id: true },
+    });
     courseId = course.id;
   }
 

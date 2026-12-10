@@ -1,5 +1,5 @@
 // Demo data for Campus Companion. Run with:  npx prisma db seed
-// Safe to run more than once: it does nothing if users already exist.
+// Safe to re-run: it removes the old placeholder resource and skips existing users.
 // Demo password for every account: Password123!
 const { PrismaClient } = require("@prisma/client");
 const bcrypt = require("bcryptjs");
@@ -8,6 +8,25 @@ const prisma = new PrismaClient();
 const days = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
 
 async function main() {
+  // Remove only the known sample resource that pointed to example.com.
+  const oldDemoResources = await prisma.resource.findMany({
+    where: {
+      title: "CSE220 Midterm Notes",
+      fileUrl: "https://example.com/files/cse220-midterm-notes.pdf",
+    },
+    select: { id: true },
+  });
+  const oldDemoResourceIds = oldDemoResources.map((resource) => resource.id);
+  if (oldDemoResourceIds.length) {
+    await prisma.$transaction([
+      prisma.resourceBookmark.deleteMany({ where: { resourceId: { in: oldDemoResourceIds } } }),
+      prisma.resourceFeedback.deleteMany({ where: { resourceId: { in: oldDemoResourceIds } } }),
+      prisma.resourceView.deleteMany({ where: { resourceId: { in: oldDemoResourceIds } } }),
+      prisma.report.deleteMany({ where: { resourceId: { in: oldDemoResourceIds } } }),
+      prisma.resource.deleteMany({ where: { id: { in: oldDemoResourceIds } } }),
+    ]);
+  }
+
   if ((await prisma.user.count()) > 0) {
     console.log("Database already has users. Seed skipped.");
     return;
@@ -57,21 +76,6 @@ async function main() {
       { userId: s4.id, courseId: cse220.id },
     ],
   });
-
-  // ---- Member 1: resources
-  const resource = await prisma.resource.create({
-    data: {
-      uploaderId: s1.id, courseId: cse220.id, title: "CSE220 Midterm Notes",
-      description: "Summary of linked lists, stacks and queues.", type: "LECTURE_NOTE",
-      fileUrl: "https://example.com/files/cse220-midterm-notes.pdf",
-      fileName: "cse220-midterm-notes.pdf", fileSize: 250000, mimeType: "application/pdf",
-    },
-  });
-  await prisma.resourceBookmark.create({ data: { userId: s2.id, resourceId: resource.id } });
-  await prisma.resourceFeedback.create({
-    data: { userId: s2.id, resourceId: resource.id, rating: 5, comment: "Very clear notes." },
-  });
-  await prisma.resourceView.create({ data: { userId: s2.id, resourceId: resource.id } });
 
   // ---- Member 2: tutoring, ratings, discussion
   const tutor = await prisma.tutorProfile.create({
@@ -169,10 +173,6 @@ async function main() {
     },
   });
 
-  // ---- Moderation example
-  await prisma.report.create({
-    data: { reporterId: s4.id, resourceId: resource.id, reason: "Demo report: possible duplicate upload." },
-  });
   await prisma.auditLog.create({
     data: { adminId: admin.id, action: "VERIFY_ORGANIZER", targetType: "User", targetId: organizer.id },
   });

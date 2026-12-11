@@ -214,6 +214,22 @@ export async function PUT(req, { params }) {
       );
     }
 
+    const updatedProfile = {
+      ...existingTutor,
+      ...updates,
+    };
+
+    if (existingTutor.status === "PUBLISHED") {
+      const validationError = validateForPublishing(updatedProfile);
+
+      if (validationError) {
+        return NextResponse.json(
+          { error: validationError },
+          { status: 400 }
+        );
+      }
+    }
+
     const tutor = await prisma.tutorProfile.update({
       where: { id: tutorId },
       data: updates,

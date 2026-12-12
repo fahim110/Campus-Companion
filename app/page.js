@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
+import PeerNavbar from "@/components/PeerNavbar";
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -327,33 +328,18 @@ export default function Home() {
     }
   }
 
+  const navigationItems = user ? [
+    { label: "Browse", active: activeTab === "browse", onClick: () => setActiveTab("browse") },
+    { label: "Upload", active: activeTab === "upload", onClick: () => setActiveTab("upload") },
+    { label: "My Resources", active: activeTab === "my-resources", onClick: () => { setActiveTab("my-resources"); loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } },
+    { label: "Find a tutor", href: "/tutoring" },
+    { label: "My requests", href: "/tutoring/requests" },
+    { label: "My tutor profile", href: "/tutoring/profile" },
+  ] : [];
+
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm">
-        <div className="mx-auto flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-            <a href="#" onClick={() => setActiveTab("browse")} className="shrink-0 text-lg font-extrabold leading-tight text-emerald-800">Campus<br className="hidden sm:block" /> Companion</a>
-            {user ? (
-              <nav aria-label="Main navigation" className="flex min-w-0 gap-1">
-                {[["browse", "Browse"], ["upload", "Upload"], ["my-resources", "My Resources"]].map(([tab, label]) => (
-                  <button key={tab} onClick={() => { setActiveTab(tab); if (tab === "my-resources") { loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } }} className={`whitespace-nowrap border-b-2 px-2 py-2 text-sm font-semibold sm:px-3 ${activeTab === tab ? "border-emerald-700 text-emerald-800" : "border-transparent text-slate-700 hover:text-emerald-800"}`}>{label}</button>
-                ))}
-              </nav>
-            ) : null}
-          </div>
-          {user ? (
-            <div className="ml-auto flex min-w-0 items-center gap-3 sm:gap-5">
-              <form className="flex w-36 sm:w-52 lg:w-72" onSubmit={handleGlobalSearch}>
-                <input className="w-full rounded-full border border-transparent bg-[#f2f0e8] px-4 py-2 text-sm outline-none focus:border-emerald-600" aria-label="Search resources" placeholder="Search notes, books, lectures…" value={keyword} onChange={(event) => setKeyword(event.target.value)} />
-              </form>
-              <div className="flex items-center gap-2 text-right">
-                <div className="hidden sm:block"><p className="text-sm font-semibold">{user.name}</p><p className="text-xs text-slate-500">{user.role.toLowerCase()}</p></div>
-                <button onClick={handleLogout} className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Sign out</button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </header>
+      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} searchValue={keyword} onSearchChange={(event) => setKeyword(event.target.value)} onSearchSubmit={handleGlobalSearch} />
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}

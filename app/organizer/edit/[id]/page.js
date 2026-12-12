@@ -1,10 +1,11 @@
 
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
-export default function EditOpportunityPage() {
+function EditOpportunityContent() {
   const { id } = useParams();
   const router = useRouter();
 
@@ -15,6 +16,8 @@ export default function EditOpportunityPage() {
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    if (!id) return;
+
     async function loadOpportunity() {
       try {
         const response = await fetch(`/api/opportunities/${id}`);
@@ -60,7 +63,7 @@ export default function EditOpportunityPage() {
       }
     }
 
-    if (id) loadOpportunity();
+    loadOpportunity();
   }, [id]);
 
   function handleChange(e) {
@@ -120,7 +123,8 @@ export default function EditOpportunityPage() {
   const inputClass =
     "w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
-  const labelClass = "mb-2 block text-sm font-semibold text-gray-700";
+  const labelClass =
+    "mb-2 block text-sm font-semibold text-gray-700";
 
   if (loading) {
     return (
@@ -139,6 +143,7 @@ export default function EditOpportunityPage() {
           <p className="text-red-600">
             {error || "Opportunity not found."}
           </p>
+
           <button
             onClick={() => router.push("/organizer")}
             className="mt-4 text-blue-600 hover:underline"
@@ -174,7 +179,9 @@ export default function EditOpportunityPage() {
           className="space-y-6 rounded-xl border bg-white p-6 shadow-sm sm:p-8"
         >
           <section>
-            <h2 className="mb-4 text-xl font-bold">Basic Information</h2>
+            <h2 className="mb-4 text-xl font-bold">
+              Basic Information
+            </h2>
 
             <div className="mb-5">
               <label className={labelClass}>Title *</label>
@@ -230,7 +237,9 @@ export default function EditOpportunityPage() {
           <hr />
 
           <section>
-            <h2 className="mb-4 text-xl font-bold">Classification</h2>
+            <h2 className="mb-4 text-xl font-bold">
+              Classification
+            </h2>
 
             <div className="mb-5">
               <label className={labelClass}>Scope</label>
@@ -283,7 +292,9 @@ export default function EditOpportunityPage() {
           <hr />
 
           <section>
-            <h2 className="mb-4 text-xl font-bold">Important Dates</h2>
+            <h2 className="mb-4 text-xl font-bold">
+              Important Dates
+            </h2>
 
             {[
               ["startsAt", "Start Date"],
@@ -306,7 +317,9 @@ export default function EditOpportunityPage() {
           <hr />
 
           <section>
-            <h2 className="mb-4 text-xl font-bold">Location</h2>
+            <h2 className="mb-4 text-xl font-bold">
+              Location
+            </h2>
 
             <div className="mb-5">
               <label className={labelClass}>Location Name</label>
@@ -389,5 +402,21 @@ export default function EditOpportunityPage() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function EditOpportunityPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-gray-50 p-8">
+          <p className="text-center text-gray-500">
+            Loading edit page...
+          </p>
+        </main>
+      }
+    >
+      <EditOpportunityContent />
+    </Suspense>
   );
 }

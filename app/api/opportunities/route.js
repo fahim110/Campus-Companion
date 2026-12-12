@@ -37,6 +37,7 @@ function validDate(value) {
 
 // GET: Retrieve published opportunities or an organizer's own listings.
 export async function GET(request) {
+
   const { user, error } = await requireAuth(request);
   if (error) return error;
 
@@ -47,6 +48,9 @@ export async function GET(request) {
   const category = params.get("category");
   const academic = params.get("isAcademic");
   const mineOnly = params.get("mine") === "true";
+
+  const sort = params.get("sort") || "newest";
+  const deadlineFilter = params.get("deadline") || "";  
 
   const page = Math.max(
     Number.parseInt(params.get("page") ?? "1", 10) || 1,
@@ -88,6 +92,19 @@ export async function GET(request) {
       { status: 403 }
     );
   }
+  if (!["newest", "oldest", "deadline"].includes(sort)) {
+  return NextResponse.json(
+    { success: false, message: "Invalid sort option." },
+    { status: 400 }
+  );
+}
+
+if (!["", "7", "30", "none"].includes(deadlineFilter)) {
+  return NextResponse.json(
+    { success: false, message: "Invalid deadline filter." },
+    { status: 400 }
+  );
+}
 
   const conditions = [];
 
@@ -113,6 +130,26 @@ export async function GET(request) {
   if (academic !== null) {
     conditions.push({ isAcademic: academic === "true" });
   }
+  
+  if (deadlineFilter === "none") {
+  conditions.push({ deadline: null });
+}
+
+if (deadlineFilter === "7" || deadlineFilter === "30") {
+  const now = new Date();
+  const deadlineLimit = new Date();
+
+  deadlineLimit.setDate(
+    deadlineLimit.getDate() + Number(deadlineFilter)
+  );
+
+  conditions.push({
+    deadline: {
+      gte: now,
+      lte: deadlineLimit,
+    },
+  });
+}
 
   const where = conditions.length ? { AND: conditions } : {};
 
@@ -123,7 +160,15 @@ export async function GET(request) {
       prisma.opportunity.findMany({
         where,
         include: opportunityRelations,
-        orderBy: { createdAt: "desc" },
+        orderBy:
+  sort === "oldest"
+    ? { createdAt: "asc" }
+    : sort === "deadline"
+      ? [
+          { deadline: "asc" },
+          { createdAt: "desc" },
+        ]
+      : { createdAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
       }),

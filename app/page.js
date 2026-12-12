@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -37,6 +39,9 @@ const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50";
 
 export default function Home() {
+
+  const router = useRouter();
+
   const [activeTab, setActiveTab] = useState("browse");
   const [myResourcesView, setMyResourcesView] = useState("uploads");
   const [user, setUser] = useState(null);
@@ -68,6 +73,12 @@ export default function Home() {
     async function checkSession() {
       try {
         const result = await apiRequest("/api/auth/me", { cache: "no-store" });
+
+        if (result.user?.role === "ORGANIZER") {
+          router.replace("/organizer");
+          return;
+        }
+
         setUser(result.user);
         const [filterResult, resourceResult, savedBookResult] = await Promise.all([
           apiRequest("/api/resources/filters"),
@@ -93,7 +104,7 @@ export default function Home() {
     }
 
     checkSession();
-  }, []);
+  }, [router]);
 
   async function loadResources(filters = {}) {
     setIsLoadingResources(true);
@@ -155,6 +166,11 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (result.user?.role === "ORGANIZER") {
+        router.replace("/organizer");
+        return;
+      }
+
       setUser(result.user);
       setNotice(authMode === "login" ? "Signed in." : "Student account created and signed in.");
       setNoticeIsError(false);
@@ -312,6 +328,13 @@ export default function Home() {
                 <div className="hidden sm:block"><p className="text-sm font-semibold">{user.name}</p><p className="text-xs text-slate-500">{user.role.toLowerCase()}</p></div>
                 <button onClick={handleLogout} className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50">Sign out</button>
               </div>
+              <Link
+  href="/opportunities"
+  className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
+>
+  <span>Explore Opportunities</span>
+  <span>→</span>
+</Link>
             </>
           ) : null}
         </div>

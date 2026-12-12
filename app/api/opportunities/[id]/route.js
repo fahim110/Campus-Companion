@@ -1,7 +1,7 @@
 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/auth";
+import { requireAuth, requireRole } from "@/lib/auth";
 
 const SCOPES = ["ON_CAMPUS", "OFF_CAMPUS"];
 
@@ -107,25 +107,65 @@ async function authorizeOpportunity(request, params) {
 }
 
 // GET: Retrieve one of the organizer's own opportunities.
+
 export async function GET(request, { params }) {
   try {
-    const result = await authorizeOpportunity(request, params);
+    const { user, error } = await requireAuth(request);
 
-    if (result.response) return result.response;
+    if (error) return error;
 
-    return NextResponse.json({
-      success: true,
-      opportunity: result.opportunity,
+    const { id: rawId } = await params;
+    const id = Number(rawId);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return NextResponse.json(
+        { success: false, message: "Invalid opportunity ID." },
+        { status: 400 }
+      );
+    }
+
+    const opportunity = await prisma.opportunity.findFirst({
+      where: {
+        id,
+        OR: [
+          { isPublished: true },
+          { organizerId: user.id },
+        ],
+      },
+      include: {
+        organizer: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
-  } catch (error) {
-    console.error("Opportunity retrieval error:", error);
+
+    if (!opportunity) {
+      return NextResponse.json(
+        { success: false, message: "Opportunity not found." },
+        { status: 404 }
+      );
+    }
 
     return NextResponse.json(
-      { error: "Could not retrieve opportunity." },
+      {
+        success: true,
+        opportunity,
+      },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error("Get opportunity error:", error);
+
+    return NextResponse.json(
+      { success: false, message: "Could not retrieve opportunity." },
       { status: 500 }
     );
   }
 }
+
 
 // PATCH: Update an opportunity or its publication status.
 export async function PATCH(request, { params }) {

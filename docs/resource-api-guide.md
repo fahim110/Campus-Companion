@@ -23,6 +23,10 @@ Resource types must match the Prisma enum:
 | `PUT /api/resources/{id}` | Edit title, description, type, or course |
 | `DELETE /api/resources/{id}` | Delete the resource and its uploaded file |
 | `GET /api/resources/{id}/download` | Download the uploaded file |
+| `GET /api/resources/{id}/bookmark` | Check whether the signed-in user saved a resource |
+| `POST /api/resources/{id}/bookmark` | Save a resource for later |
+| `DELETE /api/resources/{id}/bookmark` | Remove a resource from the user's saved list |
+| `GET /api/resources/bookmarks` | List the signed-in user's saved resources |
 | `GET /api/books/search?q=...` | Search book references through Open Library |
 | `GET /api/books/saved` | List the signed-in user's saved books |
 | `POST /api/books/saved` | Save a book returned by Open Library |

@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
@@ -10,7 +11,8 @@ const DEFAULT_NAV_ITEMS = [
   { label: "My tutor profile", href: "/tutoring/profile" },
 ];
 
-export default function PeerNavbar({
+// Navbar Content
+function PeerNavbarContent({
   navItems = DEFAULT_NAV_ITEMS,
   user: providedUser,
   onLogout,
@@ -26,10 +28,12 @@ export default function PeerNavbar({
   const [menuOpen, setMenuOpen] = useState(false);
   const user = isControlled ? providedUser : sessionUser;
 
+  // Check User Session
   useEffect(() => {
     if (isControlled) return undefined;
 
     let isCurrent = true;
+
     async function checkSession() {
       try {
         const response = await fetch("/api/auth/me", {
@@ -37,6 +41,7 @@ export default function PeerNavbar({
           cache: "no-store",
         });
         const data = await response.json();
+
         if (isCurrent && response.ok) setSessionUser(data.user);
       } catch (error) {
         console.error("Unable to load user:", error);
@@ -44,11 +49,13 @@ export default function PeerNavbar({
     }
 
     checkSession();
+
     return () => {
       isCurrent = false;
     };
   }, [isControlled]);
 
+  // Logout
   async function handleLogout() {
     if (onLogout) {
       await onLogout();
@@ -69,21 +76,36 @@ export default function PeerNavbar({
   }
 
   const initials = user?.name
-    ? user.name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()
+    ? user.name
+        .split(" ")
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
     : "U";
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#e5e5dc] bg-white">
       <div className="mx-auto flex min-h-[64px] w-full flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3 sm:gap-6">
-          <Link href="/" className="shrink-0 text-center text-lg font-extrabold leading-5 text-[#00634c] sm:text-xl">
-            Campus<br />Companion
+          <Link
+            href="/"
+            className="shrink-0 text-center text-lg font-extrabold leading-5 text-[#00634c] sm:text-xl"
+          >
+            Campus
+            <br />
+            Companion
           </Link>
 
           {user && navItems.length ? (
-            <nav aria-label="Main navigation" className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2">
+            <nav
+              aria-label="Main navigation"
+              className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2"
+            >
               {navItems.map((item) => {
-                const active = item.active ?? (item.href ? pathname === item.href : false);
+                const active =
+                  item.active ?? (item.href ? pathname === item.href : false);
+
                 const className = `flex min-h-[48px] items-center border-b-2 px-2 text-xs sm:px-3 sm:text-sm ${
                   active
                     ? "border-[#285d49] font-semibold text-[#285d49]"
@@ -91,11 +113,20 @@ export default function PeerNavbar({
                 }`;
 
                 return item.onClick ? (
-                  <button key={item.label} type="button" onClick={item.onClick} className={className}>
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={item.onClick}
+                    className={className}
+                  >
                     {item.label}
                   </button>
                 ) : (
-                  <Link key={item.href} href={item.href} className={className}>
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={className}
+                  >
                     {item.label}
                   </Link>
                 );
@@ -107,7 +138,10 @@ export default function PeerNavbar({
         {user ? (
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
             {onSearchSubmit ? (
-              <form className="flex w-36 sm:w-52 lg:w-72" onSubmit={onSearchSubmit}>
+              <form
+                className="flex w-36 sm:w-52 lg:w-72"
+                onSubmit={onSearchSubmit}
+              >
                 <input
                   className="w-full rounded-full border border-transparent bg-[#f2f0e8] px-3 py-2 text-xs outline-none focus:border-emerald-600 sm:px-4 sm:text-sm"
                   aria-label="Search resources"
@@ -128,7 +162,9 @@ export default function PeerNavbar({
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8eee6] text-xs font-semibold text-[#285d49]">
                   {initials}
                 </span>
-                <span className="hidden max-w-36 truncate sm:block">{user.name}</span>
+                <span className="hidden max-w-36 truncate sm:block">
+                  {user.name}
+                </span>
                 <span className="text-xs">⌄</span>
               </button>
 
@@ -143,6 +179,7 @@ export default function PeerNavbar({
                       My tutor profile
                     </Link>
                   ) : null}
+
                   <button
                     type="button"
                     onClick={handleLogout}
@@ -157,5 +194,18 @@ export default function PeerNavbar({
         ) : null}
       </div>
     </header>
+  );
+}
+
+// Shared Navbar with Suspense
+export default function PeerNavbar(props) {
+  return (
+    <Suspense
+      fallback={
+        <header className="sticky top-0 z-50 min-h-[64px] border-b border-[#e5e5dc] bg-white" />
+      }
+    >
+      <PeerNavbarContent {...props} />
+    </Suspense>
   );
 }

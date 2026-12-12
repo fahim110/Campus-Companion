@@ -50,6 +50,25 @@ enum RequestStatus {
   COMPLETED
 }
 
+enum TutorProfileStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum StudyYear {
+  FRESHMAN
+  SOPHOMORE
+  JUNIOR
+  SENIOR
+  GRADUATE
+  OTHER
+}
+
+enum MeetingFormat {
+  ONLINE
+  IN_PERSON
+}
+
 enum ReportStatus {
   OPEN
   RESOLVED
@@ -320,34 +339,63 @@ model ResourceView {
 // MEMBER 2 (Fahim): tutoring directory, requests, ratings, discussion board
 // =====================================================================
 model TutorProfile {
-  id           Int      @id @default(autoincrement())
-  userId       Int      @unique
-  user         User     @relation(fields: [userId], references: [id])
-  subjects     String
-  courses      String
-  expertise    String
-  experience   String   @db.Text
-  availability String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @default(now()) @updatedAt
+  id     Int  @id @default(autoincrement())
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  // Existing information
+  subjects     String? @db.Text
+  courses      String? @db.Text
+  expertise    String? @db.Text
+  experience   String? @db.Text
+  availability String? @db.Text
+
+  // Academic information
+  universityName String?    @db.VarChar(200)
+  major          String?    @db.VarChar(150)
+  yearOfStudy    StudyYear?
+
+  // Personal information
+  contactNumber String? @db.VarChar(30)
+  introduction  String? @db.Text
+  languages     String? @db.Text
+
+  // Tutoring preferences
+  offersOnline   Boolean @default(true)
+  offersInPerson Boolean @default(false)
+
+  // Notification preference
+  emailNotifications Boolean @default(true)
+
+  // Publishing workflow
+  status      TutorProfileStatus @default(PUBLISHED)
+  publishedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   requests TutoringRequest[]
   ratings  TutorRating[]
+
+  @@index([status])
 }
 
 model TutoringRequest {
-  id            Int           @id @default(autoincrement())
-  studentId     Int
-  student       User          @relation(fields: [studentId], references: [id])
-  tutorId       Int
-  tutor         TutorProfile  @relation(fields: [tutorId], references: [id])
-  subject       String
-  course        String
-  description   String        @db.Text
-  preferredTime String
-  status        RequestStatus @default(PENDING)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @default(now()) @updatedAt
+  id              Int            @id @default(autoincrement())
+  studentId       Int
+  student         User           @relation(fields: [studentId], references: [id])
+  tutorId         Int
+  tutor           TutorProfile   @relation(fields: [tutorId], references: [id])
+  subject         String
+  course          String
+  description     String         @db.Text
+  preferredTime   String
+  preferredDate   DateTime?
+  durationMinutes Int?
+  meetingFormat   MeetingFormat?
+  status          RequestStatus  @default(PENDING)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
 
   rating TutorRating?
 

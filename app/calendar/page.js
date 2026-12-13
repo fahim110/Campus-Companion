@@ -42,6 +42,15 @@ export default function CalendarPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
 
+  // Google Calendar connection state.
+  const [googleStatus, setGoogleStatus] = useState({
+    loading: true,
+    connected: false,
+    account: null,
+  });
+
+  const [googleLoading, setGoogleLoading] = useState(false);
+
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -84,6 +93,65 @@ export default function CalendarPage() {
   useEffect(() => {
     loadCalendar();
   }, [loadCalendar]);
+
+  // Load Google Calendar connection status.
+  const loadGoogleStatus = useCallback(async () => {
+    try {
+      const response = await fetch("/api/calendar/google/status", {
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Could not check Google connection."
+        );
+      }
+
+      setGoogleStatus({
+        loading: false,
+        connected: result.connected,
+        account: result.account,
+      });
+    } catch (error) {
+      console.error("Google Calendar status error:", error);
+
+      setGoogleStatus({
+        loading: false,
+        connected: false,
+        account: null,
+      });
+    }
+  }, []);
+
+  // Check Google connection and handle OAuth callback result.
+  useEffect(() => {
+    loadGoogleStatus();
+
+    const params = new URLSearchParams(window.location.search);
+    const googleResult = params.get("google");
+
+    if (googleResult === "connected") {
+      setNotice("Google Calendar connected successfully!");
+      setIsError(false);
+
+      window.history.replaceState({}, "", "/calendar");
+    } else if (googleResult === "error") {
+      setNotice(
+        "Google Calendar connection failed. Please try again."
+      );
+      setIsError(true);
+
+      window.history.replaceState({}, "", "/calendar");
+    }
+  }, [loadGoogleStatus]);
+
+  // Start Google OAuth connection.
+  function handleGoogleConnect() {
+    setGoogleLoading(true);
+    window.location.href = "/api/calendar/google/connect";
+  }
 
   const filteredEvents = useMemo(
     () => events.filter((event) => filters.includes(event.type)),
@@ -587,20 +655,67 @@ export default function CalendarPage() {
 
         {/* Google Calendar Section */}
         <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-slate-900">
-            Google Calendar
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">
+                Google Calendar
+              </h2>
 
-          <p className="mt-1 text-sm text-slate-600">
-            Google Calendar connection will be enabled after OAuth setup.
-          </p>
+              <p className="mt-1 text-sm text-slate-600">
+                Connect your Google account to integrate your calendar.
+              </p>
+            </div>
 
-          <button
-            disabled
-            className="mt-3 cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-500"
-          >
-            Google Calendar Sync — Setup Pending
-          </button>
+            {googleStatus.loading ? (
+              <span className="text-sm text-slate-500">
+                Checking connection...
+              </span>
+            ) : googleStatus.connected ? (
+              <span className="rounded-full bg-green-100 px-3 py-1 text-sm font-semibold text-green-700">
+                Connected
+              </span>
+            ) : (
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-700">
+                Not Connected
+              </span>
+            )}
+          </div>
+
+          {googleStatus.connected && googleStatus.account && (
+            <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3">
+              <p className="text-sm font-medium text-green-800">
+                Connected Google account
+              </p>
+
+              <p className="mt-1 text-sm text-green-700">
+                {googleStatus.account.googleEmail}
+              </p>
+
+              {googleStatus.account.connectedAt && (
+                <p className="mt-1 text-xs text-green-600">
+                  Connected on:{" "}
+                  {new Date(
+                    googleStatus.account.connectedAt
+                  ).toLocaleString()}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleGoogleConnect}
+              disabled={googleLoading || googleStatus.loading}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {googleLoading
+                ? "Redirecting to Google..."
+                : googleStatus.connected
+                  ? "Reconnect Google Account"
+                  : "Connect Google Calendar"}
+            </button>
+          </div>
         </section>
       </div>
 

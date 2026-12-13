@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -34,7 +33,7 @@ const CATEGORIES = [
   ["OTHER", "Other"],
 ];
 
-export default function OpportunityDiscoveryPage() {
+export default function OpportunityDiscovery() {
   const [opportunities, setOpportunities] = useState([]);
   const [keyword, setKeyword] = useState("");
   const [scope, setScope] = useState("");
@@ -181,7 +180,7 @@ function selectLocation(location) {
     "w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
+    <section className="min-h-screen bg-gray-50 px-4 py-8">
       <div className="mx-auto max-w-7xl">
 
 <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -194,12 +193,7 @@ function selectLocation(location) {
       Find opportunities that match your interests.
     </p>
   </div>
-  <Link
-  href="/"
-  className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-100"
->
-  ← Back to Dashboard
-</Link>
+
 
   {/* My Saved Opportunities link */}
   <Link
@@ -532,6 +526,6 @@ function selectLocation(location) {
           )}
         </section>
       </div>
-    </main>
+    </section>
   );
 }

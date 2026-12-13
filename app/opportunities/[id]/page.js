@@ -97,12 +97,12 @@ function OpportunityDetailsContent() {
     <main className="min-h-screen bg-gray-50 px-4 py-8">
       <div className="mx-auto max-w-4xl">
 
-        <button
-          onClick={() => router.push("/opportunities")}
-          className="mb-6 text-sm font-semibold text-blue-600 hover:underline"
-        >
-          ← Back to Opportunities
-        </button>
+<button
+  onClick={() => router.back()}
+  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-100"
+>
+  ← Back
+</button>
 
         <article className="overflow-hidden rounded-xl border bg-white shadow-sm">
 

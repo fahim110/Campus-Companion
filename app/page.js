@@ -1,10 +1,12 @@
 "use client";
-
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
 import PeerNavbar from "@/components/PeerNavbar";
+import OpportunityDiscovery from "@/components/OpportunityDiscovery";
+import SavedOpportunities from "@/components/SavedOpportunities";
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -344,6 +346,8 @@ export default function Home() {
 
   const navigationItems = user ? [
     { label: "Browse", active: activeTab === "browse", onClick: () => setActiveTab("browse") },
+    { label: "Discover Opportunities", active: activeTab === "opportunities", onClick: () => setActiveTab("opportunities"), },
+    { label: "Saved Opportunities", active: activeTab === "saved-opportunities", onClick: () => setActiveTab("saved-opportunities"), },
     { label: "Upload", active: activeTab === "upload", onClick: () => setActiveTab("upload") },
     { label: "My Resources", active: activeTab === "my-resources", onClick: () => { setActiveTab("my-resources"); loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } },
     { label: "Find a tutor", href: "/tutoring" },
@@ -411,6 +415,10 @@ export default function Home() {
               </section>
             </div>
           </>
+          ) : activeTab === "opportunities" ? (
+  <OpportunityDiscovery />
+  ) : activeTab === "saved-opportunities" ? (
+  <SavedOpportunities />
         ) : activeTab === "upload" ? (
           <section className="mx-auto w-full max-w-5xl">
             <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Contribute</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Upload a resource</h1><p className="mt-2 text-sm text-slate-600">Share notes and learning materials with everyone in your campus community.</p>

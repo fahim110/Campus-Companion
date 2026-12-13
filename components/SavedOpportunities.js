@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-export default function SavedOpportunitiesPage() {
+export default function SavedOpportunities() {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -53,24 +54,15 @@ export default function SavedOpportunitiesPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
+    <section className="bg-gray-50 px-4 py-8">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">
-              Saved Opportunities
-            </h1>
-            <p className="mt-2 text-gray-600">
-              Opportunities you have saved for later.
-            </p>
-          </div>
-
-          <Link
-            href="/opportunities"
-            className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-          >
-            Discover Opportunities
-          </Link>
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">
+            Saved Opportunities
+          </h1>
+          <p className="mt-2 text-gray-600">
+            Opportunities you have saved for later.
+          </p>
         </div>
 
         {loading && (
@@ -91,7 +83,7 @@ export default function SavedOpportunitiesPage() {
               No saved opportunities yet
             </h2>
             <p className="mt-2 text-gray-600">
-              Save opportunities from the discovery page to find them here.
+              Save opportunities from Discover Opportunities to find them here.
             </p>
           </div>
         )}
@@ -133,6 +125,7 @@ export default function SavedOpportunitiesPage() {
                 </Link>
 
                 <button
+                  type="button"
                   onClick={() => removeSavedOpportunity(item.id)}
                   className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
                 >
@@ -143,6 +136,6 @@ export default function SavedOpportunitiesPage() {
           ))}
         </div>
       </div>
-    </main>
+    </section>
   );
 }

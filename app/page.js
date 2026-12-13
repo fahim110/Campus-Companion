@@ -1,10 +1,12 @@
 "use client";
-
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
 import PeerNavbar from "@/components/PeerNavbar";
+import OpportunityDiscovery from "@/components/OpportunityDiscovery";
+import SavedOpportunities from "@/components/SavedOpportunities";
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -41,6 +43,9 @@ const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50";
 
 export default function Home() {
+
+  const router = useRouter();
+
   const [activeTab, setActiveTab] = useState("browse");
   const [myResourcesView, setMyResourcesView] = useState("uploads");
   const [user, setUser] = useState(null);
@@ -79,6 +84,12 @@ export default function Home() {
     async function checkSession() {
       try {
         const result = await apiRequest("/api/auth/me", { cache: "no-store" });
+
+        if (result.user?.role === "ORGANIZER") {
+          router.replace("/organizer");
+          return;
+        }
+
         setUser(result.user);
         const [filterResult, resourceResult, savedBookResult, bookmarkResult, ownResourceResult] = await Promise.all([
           apiRequest("/api/resources/filters"),
@@ -106,7 +117,7 @@ export default function Home() {
     }
 
     checkSession();
-  }, []);
+  }, [router]);
 
   async function loadResources(filters = {}) {
     setIsLoadingResources(true);
@@ -188,6 +199,11 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      if (result.user?.role === "ORGANIZER") {
+        router.replace("/organizer");
+        return;
+      }
+
       setUser(result.user);
       setNotice(authMode === "login" ? "Signed in." : "Student account created and signed in.");
       setNoticeIsError(false);
@@ -330,6 +346,8 @@ export default function Home() {
 
   const navigationItems = user ? [
     { label: "Browse", active: activeTab === "browse", onClick: () => setActiveTab("browse") },
+    { label: "Discover Opportunities", active: activeTab === "opportunities", onClick: () => setActiveTab("opportunities"), },
+    { label: "Saved Opportunities", active: activeTab === "saved-opportunities", onClick: () => setActiveTab("saved-opportunities"), },
     { label: "Upload", active: activeTab === "upload", onClick: () => setActiveTab("upload") },
     { label: "My Resources", active: activeTab === "my-resources", onClick: () => { setActiveTab("my-resources"); loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } },
     { label: "Find a tutor", href: "/tutoring" },
@@ -397,6 +415,10 @@ export default function Home() {
               </section>
             </div>
           </>
+          ) : activeTab === "opportunities" ? (
+  <OpportunityDiscovery />
+  ) : activeTab === "saved-opportunities" ? (
+  <SavedOpportunities />
         ) : activeTab === "upload" ? (
           <section className="mx-auto w-full max-w-5xl">
             <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Contribute</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Upload a resource</h1><p className="mt-2 text-sm text-slate-600">Share notes and learning materials with everyone in your campus community.</p>

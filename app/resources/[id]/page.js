@@ -35,6 +35,7 @@ function ResourceDetailsContent() {
   const [averageRating, setAverageRating] = useState(null);
   const [feedbackCount, setFeedbackCount] = useState(0);
   const [rating, setRating] = useState(0);
+  const [hoveredRating, setHoveredRating] = useState(0);
   const [comment, setComment] = useState("");
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState("");
@@ -219,11 +220,30 @@ function ResourceDetailsContent() {
 
           {resource.uploader.id !== currentUserId ? (
             <form className="mt-5 border-b border-slate-100 pb-6" onSubmit={submitFeedback}>
-              <label className="block text-sm font-semibold" htmlFor="resource-rating">Your rating</label>
-              <select id="resource-rating" className="mt-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" value={rating} onChange={(event) => setRating(Number(event.target.value))} required>
-                <option value={0} disabled>Choose 1–5 stars</option>
-                {[5, 4, 3, 2, 1].map((value) => <option key={value} value={value}>{value} {value === 1 ? "star" : "stars"}</option>)}
-              </select>
+              <span className="block text-sm font-semibold" id="resource-rating-label">Your rating</span>
+              <div className="mt-1 flex items-center gap-1" role="group" aria-labelledby="resource-rating-label" aria-describedby="resource-rating-value">
+                {[1, 2, 3, 4, 5].map((value) => {
+                  const displayedRating = hoveredRating || rating;
+                  const isFilled = value <= displayedRating;
+                  return (
+                    <button
+                      key={value}
+                      className={`rounded text-3xl leading-none transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 ${isFilled ? "text-amber-500" : "text-slate-300 hover:text-amber-400"}`}
+                      type="button"
+                      aria-label={`${value} ${value === 1 ? "star" : "stars"}`}
+                      aria-pressed={rating === value}
+                      onMouseEnter={() => setHoveredRating(value)}
+                      onMouseLeave={() => setHoveredRating(0)}
+                      onFocus={() => setHoveredRating(value)}
+                      onBlur={() => setHoveredRating(0)}
+                      onClick={() => setRating(value)}
+                    >
+                      {isFilled ? "★" : "☆"}
+                    </button>
+                  );
+                })}
+                <span className="ml-2 text-sm text-slate-600" id="resource-rating-value">{rating ? `${rating} out of 5` : "Choose a rating"}</span>
+              </div>
               <label className="mt-4 block text-sm font-semibold" htmlFor="resource-comment">Comment <span className="font-normal text-slate-500">(optional)</span></label>
               <textarea id="resource-comment" className="mt-2 min-h-24 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" maxLength={2000} value={comment} onChange={(event) => setComment(event.target.value)} placeholder="Share helpful feedback about this material" />
               <div className="mt-3 flex flex-wrap items-center gap-3">

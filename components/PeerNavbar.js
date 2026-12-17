@@ -6,6 +6,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 const DEFAULT_NAV_ITEMS = [
+  { label: "Browse", href: "/" },
+  { label: "Discover Opportunities", href: "/" },
+  { label: "Saved Opportunities", href: "/" },
+  { label: "Upload", href: "/" },
+  { label: "My Resources", href: "/" },
+  { label: "Discussions", href: "/discussions" },
   { label: "Find a tutor", href: "/tutoring" },
   { label: "My requests", href: "/tutoring/requests" },
   { label: "My tutor profile", href: "/tutoring/profile" },
@@ -103,8 +109,23 @@ function PeerNavbarContent({
               className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2"
             >
               {navItems.map((item) => {
+                const isRouteActive = item.href
+                  ? pathname === item.href ||
+                    (item.href !== "/" && pathname.startsWith(`${item.href}/`))
+                  : false;
+
+                const hasMoreSpecificMatch = navItems.some(
+                  (otherItem) =>
+                    otherItem.href &&
+                    otherItem.href !== item.href &&
+                    item.href !== "/" &&
+                    otherItem.href.startsWith(`${item.href}/`) &&
+                    (pathname === otherItem.href ||
+                      pathname.startsWith(`${otherItem.href}/`))
+                );
+
                 const active =
-                  item.active ?? (item.href ? pathname === item.href : false);
+                  item.active ?? (isRouteActive && !hasMoreSpecificMatch);
 
                 const className = `flex min-h-[48px] items-center border-b-2 px-2 text-xs sm:px-3 sm:text-sm ${
                   active
@@ -123,7 +144,7 @@ function PeerNavbarContent({
                   </button>
                 ) : (
                   <Link
-                    key={item.href}
+                    key={item.label}
                     href={item.href}
                     className={className}
                   >

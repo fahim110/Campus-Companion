@@ -350,6 +350,7 @@ export default function Home() {
     { label: "Saved Opportunities", active: activeTab === "saved-opportunities", onClick: () => setActiveTab("saved-opportunities"), },
     { label: "Upload", active: activeTab === "upload", onClick: () => setActiveTab("upload") },
     { label: "My Resources", active: activeTab === "my-resources", onClick: () => { setActiveTab("my-resources"); loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } },
+    { label: "Discussions", href: "/discussions" },
     { label: "Find a tutor", href: "/tutoring" },
     { label: "My requests", href: "/tutoring/requests" },
     { label: "My tutor profile", href: "/tutoring/profile" },

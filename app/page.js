@@ -93,10 +93,15 @@ export default function Home() {
       try {
         const result = await apiRequest("/api/auth/me", { cache: "no-store" });
 
-        if (result.user?.role === "ORGANIZER") {
-          router.replace("/organizer");
-          return;
-        }
+if (result.user?.role === "ORGANIZER") {
+  router.replace("/organizer");
+  return;
+}
+
+if (result.user?.role === "ADMIN") {
+  router.replace("/admin");
+  return;
+}
 
         setUser(result.user);
         const [filterResult, resourceResult, savedBookResult, bookmarkResult, ownResourceResult] = await Promise.all([
@@ -218,10 +223,15 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
-      if (result.user?.role === "ORGANIZER") {
-        router.replace("/organizer");
-        return;
-      }
+if (result.user?.role === "ORGANIZER") {
+  router.replace("/organizer");
+  return;
+}
+
+if (result.user?.role === "ADMIN") {
+  router.replace("/admin");
+  return;
+}
 
       setUser(result.user);
       setNotice(authMode === "login" ? "Signed in." : "Student account created and signed in.");
@@ -388,7 +398,17 @@ export default function Home() {
               <label className="block text-sm font-medium">Password<input className={`${inputClass} mt-1`} name="password" type="password" required minLength={8} /></label>
               <button className={buttonClass} disabled={authBusy} type="submit">{authBusy ? "Please wait…" : authMode === "login" ? "Sign in" : "Create account"}</button>
             </form>
-            <button className="mt-4 text-sm text-emerald-800 underline" onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}>{authMode === "login" ? "Need an account? Register" : "Already have an account? Sign in"}</button>
+            <button className="mt-4 text-sm text-emerald-800 underline" onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}>{authMode === "login" ? "Need an STUDENT account? Register" : "Already have an account? Sign in"}</button>
+{authMode === "login" && (
+  <p className="mt-4 text-sm text-slate-600">
+    <Link
+      href="/organizer/register"
+      className="text-emerald-800 underline"
+    >
+      Need an ORGANIZER account? Register
+    </Link>
+  </p>
+)}
           </section>
         ) : activeTab === "browse" ? (
           <>

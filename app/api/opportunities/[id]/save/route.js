@@ -121,3 +121,96 @@ export async function DELETE(request, { params }) {
     );
   }
 }
+
+
+export async function PATCH(request, { params }) {
+  try {
+    const { user, error } = await requireRole(["STUDENT"], request);
+    if (error) return error;
+
+    const { id } = await params;
+    const opportunityId = Number(id);
+
+    if (!Number.isInteger(opportunityId) || opportunityId <= 0) {
+      return NextResponse.json(
+        { success: false, message: "Invalid opportunity ID." },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+    const { status, notes } = body;
+
+    const allowedStatuses = [
+      "SAVED",
+      "APPLIED",
+      "SHORTLISTED",
+      "INTERVIEW",
+      "OFFERED",
+      "REJECTED",
+      "WITHDRAWN",
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid application status." },
+        { status: 400 }
+      );
+    }
+
+    if (notes !== undefined && notes !== null && typeof notes !== "string") {
+      return NextResponse.json(
+        { success: false, message: "Notes must be text." },
+        { status: 400 }
+      );
+    }
+
+    const existing = await prisma.savedOpportunity.findUnique({
+      where: {
+        userId_opportunityId: {
+          userId: user.id,
+          opportunityId,
+        },
+      },
+    });
+
+    if (!existing) {
+      return NextResponse.json(
+        { success: false, message: "Saved opportunity not found." },
+        { status: 404 }
+      );
+    }
+
+    const updated = await prisma.savedOpportunity.update({
+      where: {
+        userId_opportunityId: {
+          userId: user.id,
+          opportunityId,
+        },
+      },
+      data: {
+        status,
+        ...(notes !== undefined ? { notes } : {}),
+        ...(status === "APPLIED" && existing.status !== "APPLIED"
+          ? { appliedAt: new Date() }
+          : {}),
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: "Application tracking updated successfully.",
+      savedOpportunity: updated,
+    });
+  } catch (error) {
+    console.error("Update application tracking error:", error);
+
+    return NextResponse.json(
+      {
+        success: false,
+        message: "Could not update application tracking.",
+      },
+      { status: 500 }
+    );
+  }
+}

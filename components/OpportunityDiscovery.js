@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -52,10 +53,65 @@ export default function OpportunityDiscovery() {
 
   const [locationQuery, setLocationQuery] = useState("");
   const [locations, setLocations] = useState([]);
-  const [mapCenter, setMapCenter] = useState([23.7808, 90.4255]);
+  const [mapCenter, setMapCenter] = useState(null);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState("");
+  const [currentLocationLoading, setCurrentLocationLoading] = useState(true);
+  const [currentLocationError, setCurrentLocationError] = useState("");
   const [showMap, setShowMap] = useState(true);
+
+  // Detect the student's current location
+  const getCurrentLocation = useCallback(() => {
+    if (!navigator.geolocation) {
+      setCurrentLocationError(
+        "Your browser does not support location detection."
+      );
+      setCurrentLocationLoading(false);
+      return;
+    }
+
+    setCurrentLocationLoading(true);
+    setCurrentLocationError("");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setMapCenter([
+          position.coords.latitude,
+          position.coords.longitude,
+        ]);
+
+        setCurrentLocationLoading(false);
+        setCurrentLocationError("");
+      },
+      (error) => {
+        let message = "Unable to access your current location.";
+
+        if (error.code === 1) {
+          message =
+            "Location permission denied. Please allow location access or search manually.";
+        } else if (error.code === 2) {
+          message =
+            "Your current location is unavailable. Please try again or search manually.";
+        } else if (error.code === 3) {
+          message =
+            "Location request timed out. Please try again.";
+        }
+
+        setCurrentLocationError(message);
+        setCurrentLocationLoading(false);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 60000,
+      }
+    );
+  }, []);
+
+  // Request location permission when the component opens
+  useEffect(() => {
+    getCurrentLocation();
+  }, [getCurrentLocation]);
 
   const loadOpportunities = useCallback(async () => {
     try {
@@ -69,9 +125,9 @@ export default function OpportunityDiscovery() {
 
       params.set("sort", sort);
 
-if (deadlineFilter) {
-  params.set("deadline", deadlineFilter);
-}
+      if (deadlineFilter) {
+        params.set("deadline", deadlineFilter);
+      }
 
       if (keyword.trim()) params.set("q", keyword.trim());
       if (scope) params.set("scope", scope);
@@ -85,7 +141,9 @@ if (deadlineFilter) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Could not load opportunities.");
+        throw new Error(
+          data.message || data.error || "Could not load opportunities."
+        );
       }
 
       setOpportunities(data.opportunities || []);
@@ -96,14 +154,14 @@ if (deadlineFilter) {
       setLoading(false);
     }
   }, [
-  keyword,
-  scope,
-  category,
-  academic,
-  sort,
-  deadlineFilter,
-  page,
-]);
+    keyword,
+    scope,
+    category,
+    academic,
+    sort,
+    deadlineFilter,
+    page,
+  ]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -113,61 +171,63 @@ if (deadlineFilter) {
     return () => clearTimeout(timer);
   }, [loadOpportunities]);
 
-function resetFilters() {
-  setKeyword("");
-  setScope("");
-  setCategory("");
-  setAcademic("");
-  setSort("newest");
-  setDeadlineFilter("");
-  setPage(1);
-}
-
-async function searchLocation(e) {
-  e.preventDefault();
-
-  if (locationQuery.trim().length < 3) {
-    setLocationError("Enter at least 3 characters.");
-    return;
+  function resetFilters() {
+    setKeyword("");
+    setScope("");
+    setCategory("");
+    setAcademic("");
+    setSort("newest");
+    setDeadlineFilter("");
+    setPage(1);
   }
 
-  try {
-    setLocationLoading(true);
-    setLocationError("");
-    setLocations([]);
+  async function searchLocation(e) {
+    e.preventDefault();
 
-    const response = await fetch(
-      `/api/geocode?q=${encodeURIComponent(locationQuery.trim())}`
-    );
+    if (locationQuery.trim().length < 3) {
+      setLocationError("Enter at least 3 characters.");
+      return;
+    }
 
-    const data = await response.json();
+    try {
+      setLocationLoading(true);
+      setLocationError("");
+      setLocations([]);
 
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Location search failed."
+      const response = await fetch(
+        `/api/geocode?q=${encodeURIComponent(locationQuery.trim())}`
       );
-    }
 
-    setLocations(data.locations || []);
+      const data = await response.json();
 
-    if (!data.locations?.length) {
-      setLocationError("No matching locations found.");
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Location search failed."
+        );
+      }
+
+      setLocations(data.locations || []);
+
+      if (!data.locations?.length) {
+        setLocationError("No matching locations found.");
+      }
+    } catch (err) {
+      setLocationError(err.message);
+    } finally {
+      setLocationLoading(false);
     }
-  } catch (err) {
-    setLocationError(err.message);
-  } finally {
-    setLocationLoading(false);
   }
-}
 
-function selectLocation(location) {
-  setMapCenter([
-    location.latitude,
-    location.longitude,
-  ]);
+  function selectLocation(location) {
+    setMapCenter([
+      location.latitude,
+      location.longitude,
+    ]);
 
-  setLocations([]);
-}
+    setLocations([]);
+    setLocationError("");
+    setCurrentLocationError("");
+  }
 
   function changeFilter(setter, value) {
     setter(value);
@@ -183,26 +243,25 @@ function selectLocation(location) {
     <section className="min-h-screen bg-gray-50 px-4 py-8">
       <div className="mx-auto max-w-7xl">
 
-<div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-  <div>
-    <h1 className="text-3xl font-bold">
-      Discover Opportunities
-    </h1>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-bold">
+              Discover Opportunities
+            </h1>
 
-    <p className="mt-2 text-gray-600">
-      Find opportunities that match your interests.
-    </p>
-  </div>
+            <p className="mt-2 text-gray-600">
+              Find opportunities that match your interests.
+            </p>
+          </div>
 
-
-  {/* My Saved Opportunities link */}
-  <Link
-    href="/opportunities/saved"
-    className="rounded-lg border px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
-  >
-    My Saved Opportunities
-  </Link>
-</div>
+          {/* My Saved Opportunities link */}
+          <Link
+            href="/opportunities/saved"
+            className="rounded-lg border px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
+          >
+            My Saved Opportunities
+          </Link>
+        </div>
 
         {/* Search and filters */}
         <section className="mb-8 rounded-xl border bg-white p-5 shadow-sm">
@@ -272,40 +331,39 @@ function selectLocation(location) {
             </div>
 
             <div>
-  <label className="mb-2 block text-sm font-semibold text-gray-700">
-    Sort By
-  </label>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Sort By
+              </label>
 
-  <select
-    value={sort}
-    onChange={(e) => changeFilter(setSort, e.target.value)}
-    className={inputClass}
-  >
-    <option value="newest">Newest First</option>
-    <option value="oldest">Oldest First</option>
-    <option value="deadline">Deadline: Soonest First</option>
-  </select>
-</div>
+              <select
+                value={sort}
+                onChange={(e) => changeFilter(setSort, e.target.value)}
+                className={inputClass}
+              >
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="deadline">Deadline: Soonest First</option>
+              </select>
+            </div>
 
-<div>
-  <label className="mb-2 block text-sm font-semibold text-gray-700">
-    Registration Deadline
-  </label>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Registration Deadline
+              </label>
 
-  <select
-    value={deadlineFilter}
-    onChange={(e) =>
-      changeFilter(setDeadlineFilter, e.target.value)
-    }
-    className={inputClass}
-  >
-    <option value="">Any Deadline</option>
-    <option value="7">Within 7 Days</option>
-    <option value="30">Within 30 Days</option>
-    <option value="none">No Deadline Specified</option>
-  </select>
-</div>
-
+              <select
+                value={deadlineFilter}
+                onChange={(e) =>
+                  changeFilter(setDeadlineFilter, e.target.value)
+                }
+                className={inputClass}
+              >
+                <option value="">Any Deadline</option>
+                <option value="7">Within 7 Days</option>
+                <option value="30">Within 30 Days</option>
+                <option value="none">No Deadline Specified</option>
+              </select>
+            </div>
           </div>
 
           <button
@@ -317,91 +375,130 @@ function selectLocation(location) {
           </button>
         </section>
 
-{/* Location Search and Map */}
-<section className="mb-8 rounded-xl border bg-white p-5 shadow-sm">
-  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h2 className="text-xl font-bold text-gray-900">
-        Explore Opportunities on Map
-      </h2>
+        {/* Location Search and Map */}
+        <section className="mb-8 rounded-xl border bg-white p-5 shadow-sm">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">
+                Explore Opportunities on Map
+              </h2>
 
-      <p className="mt-1 text-sm text-gray-500">
-        Search for a place and explore opportunity locations.
-      </p>
-    </div>
+              <p className="mt-1 text-sm text-gray-500">
+                Find opportunities around your current location or search for another place.
+              </p>
 
-    <button
-      type="button"
-      onClick={() => setShowMap((previous) => !previous)}
-      className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-    >
-      {showMap ? "Hide Map" : "Show Map"}
-    </button>
-  </div>
+              {/* Current location status */}
+              <div className="mt-3">
+                {currentLocationLoading && (
+                  <p className="text-sm text-blue-600">
+                    Detecting your current location...
+                  </p>
+                )}
 
-  <form
-    onSubmit={searchLocation}
-    className="flex flex-col gap-3 sm:flex-row"
-  >
-    <input
-      type="search"
-      value={locationQuery}
-      onChange={(e) => setLocationQuery(e.target.value)}
-      placeholder="Search a location, e.g. BRAC University, Dhaka"
-      className={inputClass}
-    />
+                {currentLocationError && (
+                  <p className="text-sm text-red-600">
+                    {currentLocationError}
+                  </p>
+                )}
 
-    <button
-      type="submit"
-      disabled={locationLoading}
-      className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-    >
-      {locationLoading ? "Searching..." : "Search Location"}
-    </button>
-  </form>
+                <button
+                  type="button"
+                  onClick={getCurrentLocation}
+                  disabled={currentLocationLoading}
+                  className="mt-2 rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                >
+                  {currentLocationLoading
+                    ? "Detecting Location..."
+                    : "Use My Current Location"}
+                </button>
+              </div>
+            </div>
 
-  {locationError && (
-    <p className="mt-3 text-sm text-red-600">
-      {locationError}
-    </p>
-  )}
+            <button
+              type="button"
+              onClick={() => setShowMap((previous) => !previous)}
+              className="rounded-lg border px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            >
+              {showMap ? "Hide Map" : "Show Map"}
+            </button>
+          </div>
 
-  {locations.length > 0 && (
-    <div className="mt-4 divide-y rounded-lg border">
-      {locations.map((location) => (
-        <button
-          type="button"
-          key={location.id}
-          onClick={() => selectLocation(location)}
-          className="block w-full p-3 text-left hover:bg-gray-50"
-        >
-          <p className="font-semibold text-gray-800">
-            {location.name}
-          </p>
+          {/* Manual location search */}
+          <form
+            onSubmit={searchLocation}
+            className="flex flex-col gap-3 sm:flex-row"
+          >
+            <input
+              type="search"
+              value={locationQuery}
+              onChange={(e) => setLocationQuery(e.target.value)}
+              placeholder="Search a location, e.g. BRAC University, Dhaka"
+              className={inputClass}
+            />
 
-          <p className="mt-1 text-xs text-gray-500">
-            {location.address}
-          </p>
-        </button>
-      ))}
-    </div>
-  )}
+            <button
+              type="submit"
+              disabled={locationLoading}
+              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+            >
+              {locationLoading ? "Searching..." : "Search Location"}
+            </button>
+          </form>
 
-  {showMap && (
-    <div className="mt-5">
-      <OpportunityMap
-        opportunities={opportunities}
-        center={mapCenter}
-      />
+          {locationError && (
+            <p className="mt-3 text-sm text-red-600">
+              {locationError}
+            </p>
+          )}
 
-      <p className="mt-2 text-xs text-gray-500">
-        Map data © OpenStreetMap contributors.
-        Markers represent opportunities with saved coordinates.
-      </p>
-    </div>
-  )}
-  <NearbyOpportunities center={mapCenter} />
-</section>
+          {/* Location search results */}
+          {locations.length > 0 && (
+            <div className="mt-4 divide-y rounded-lg border">
+              {locations.map((location) => (
+                <button
+                  type="button"
+                  key={location.id}
+                  onClick={() => selectLocation(location)}
+                  className="block w-full p-3 text-left hover:bg-gray-50"
+                >
+                  <p className="font-semibold text-gray-800">
+                    {location.name}
+                  </p>
+
+                  <p className="mt-1 text-xs text-gray-500">
+                    {location.address}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Map */}
+          {showMap && (
+            <div className="mt-5">
+              {mapCenter ? (
+                <OpportunityMap
+                  opportunities={opportunities}
+                  center={mapCenter}
+                />
+              ) : (
+                <div className="flex h-[450px] items-center justify-center rounded-xl border bg-gray-100 p-6 text-center text-gray-500">
+                  Allow location access or search for a location to view the map.
+                </div>
+              )}
+
+              <p className="mt-2 text-xs text-gray-500">
+                Map data © OpenStreetMap contributors.
+                Markers represent opportunities with saved coordinates.
+              </p>
+            </div>
+          )}
+
+          {/* Nearby Opportunities */}
+          {mapCenter && (
+            <NearbyOpportunities center={mapCenter} />
+          )}
+        </section>
 
         {/* Opportunity results */}
         <section>
@@ -432,6 +529,7 @@ function selectLocation(location) {
               <h3 className="text-lg font-semibold text-gray-800">
                 No opportunities found
               </h3>
+
               <p className="mt-2 text-sm text-gray-500">
                 Try changing your search or filters.
               </p>
@@ -492,6 +590,7 @@ function selectLocation(location) {
                   >
                     View Details
                   </a>
+
                   <SaveOpportunityButton opportunityId={item.id} />
                 </article>
               ))}

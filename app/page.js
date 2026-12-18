@@ -62,7 +62,6 @@ export default function Home() {
   const [bookmarkedResources, setBookmarkedResources] = useState([]);
   const [resourceTotal, setResourceTotal] = useState(0);
   const [isLoadingResources, setIsLoadingResources] = useState(false);
-  const [keyword, setKeyword] = useState("");
   const [courseCode, setCourseCode] = useState("");
   const [resourceType, setResourceType] = useState("");
   const [sort, setSort] = useState("newest");
@@ -124,7 +123,6 @@ export default function Home() {
     setIsLoadingResources(true);
     try {
       const params = new URLSearchParams();
-      if (filters.keyword ?? keyword) params.set("q", filters.keyword ?? keyword);
       if (filters.courseCode ?? courseCode) params.set("courseCode", filters.courseCode ?? courseCode);
       if (filters.type ?? resourceType) params.set("type", filters.type ?? resourceType);
       params.set("sort", filters.sort ?? sort);
@@ -210,7 +208,7 @@ export default function Home() {
       setNoticeIsError(false);
       await Promise.all([
         loadFilterValues(),
-        loadResources({ keyword: "", courseCode: "", type: "" }),
+        loadResources({ courseCode: "", type: "" }),
         loadSavedBooks(),
         loadMyResources(),
         loadBookmarkedResources(),
@@ -293,21 +291,6 @@ export default function Home() {
     }
   }
 
-  async function handleGlobalSearch(event) {
-    event.preventDefault();
-    const query = keyword.trim();
-    setActiveTab("browse");
-    setCourseCode("");
-    setResourceType("");
-    setSort("newest");
-    setBookQuery(query);
-    setNotice("");
-    await Promise.all([
-      loadResources({ keyword: query, courseCode: "", type: "", sort: "newest" }),
-      searchBooks(query),
-    ]);
-  }
-
   async function handleSaveBook(book) {
     if (!book.key) return;
     setSavingBookKey(book.key);
@@ -359,7 +342,7 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} searchValue={keyword} onSearchChange={(event) => setKeyword(event.target.value)} onSearchSubmit={handleGlobalSearch} />
+      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} />
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}
@@ -402,7 +385,7 @@ export default function Home() {
                   <label className="block text-sm font-medium">Type<select className={`${inputClass} mt-1`} value={resourceType} onChange={(event) => setResourceType(event.target.value)}><option value="">All types</option>{RESOURCE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                   <label className="block text-sm font-medium">Order<select className={`${inputClass} mt-1`} value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title</option></select></label>
                   <button className={`${buttonClass} w-full`} type="submit">Apply filters</button>
-                  <button className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="button" onClick={() => { setKeyword(""); setCourseCode(""); setResourceType(""); setSort("newest"); loadResources({ keyword: "", courseCode: "", type: "", sort: "newest" }); }}>Clear filters</button>
+                  <button className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="button" onClick={() => { setCourseCode(""); setResourceType(""); setSort("newest"); loadResources({ courseCode: "", type: "", sort: "newest" }); }}>Clear filters</button>
                 </form>
               </aside>
               <section>

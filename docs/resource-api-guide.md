@@ -2,7 +2,7 @@
 
 This guide describes the resource repository and search routes for Module 1 Feature 1 and Module 2 Feature 1. The routes use the existing `Resource`, `Course`, and `User` models in `prisma/schema.prisma`; they do not add or change database fields.
 
-The browser page at `/` lets users register or sign in, browse shared resources, upload and manage their own resources, search resources and Open Library books together, and manage their private saved-book list.
+The browser page at `/` lets users register or sign in, browse and filter shared resources, upload and manage their own resources, search Open Library books, and manage their private saved-book list.
 
 ## Before making requests
 

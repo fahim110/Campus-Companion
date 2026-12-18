@@ -83,10 +83,13 @@ export async function PATCH(request, { params }) {
           },
         });
 
-        await tx.user.update({
-          where: { id: organizer.userId },
-          data: { role: "ORGANIZER" },
-        });
+await tx.user.update({
+  where: { id: organizer.userId },
+  data: {
+    role: "ORGANIZER",
+    isActive: true,
+  },
+});
         
         } else {
             updatedOrganizer = await tx.organizerProfile.update({
@@ -98,10 +101,13 @@ export async function PATCH(request, { params }) {
                 },
             });
 
-            await tx.user.update({
-                where: { id: organizer.userId },
-                data: { role: "STUDENT" },
-            });
+await tx.user.update({
+  where: { id: organizer.userId },
+  data: {
+    role: "STUDENT",
+    isActive: false,
+  },
+});
         }
 
       await tx.auditLog.create({

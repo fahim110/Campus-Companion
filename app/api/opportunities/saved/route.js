@@ -1,3 +1,4 @@
+
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/auth";
@@ -10,7 +11,6 @@ export async function GET(request) {
     const savedOpportunities = await prisma.savedOpportunity.findMany({
       where: {
         userId: user.id,
-        status: "SAVED",
       },
       orderBy: {
         savedAt: "desc",
@@ -34,14 +34,19 @@ export async function GET(request) {
       opportunities: savedOpportunities.map((item) => ({
         ...item.opportunity,
         savedAt: item.savedAt,
-        savedStatus: item.status,
+        status: item.status,
+        notes: item.notes,
+        appliedAt: item.appliedAt,
       })),
     });
   } catch (error) {
     console.error("Get saved opportunities error:", error);
 
     return NextResponse.json(
-      { success: false, message: "Could not retrieve saved opportunities." },
+      {
+        success: false,
+        message: "Could not retrieve saved opportunities.",
+      },
       { status: 500 }
     );
   }

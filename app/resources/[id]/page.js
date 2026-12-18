@@ -146,7 +146,7 @@ function ResourceDetailsContent() {
   if (error || !resource) {
     return (
       <main className="min-h-screen bg-[#f4f2eb] p-6 text-slate-700">
-        <Link className="font-semibold text-emerald-800 underline" href="/">← Back to Browse</Link>
+        <Link className="font-semibold text-emerald-800 underline" href="/?tab=browse">← Back to Browse</Link>
         <p className="mt-6 rounded-xl bg-white p-5">{error || "Resource not found."}</p>
       </main>
     );
@@ -166,7 +166,7 @@ function ResourceDetailsContent() {
       <header className="border-b border-slate-200 bg-white shadow-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="text-lg font-extrabold leading-tight text-emerald-800">Campus Companion</Link>
-          <Link href="/" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">← Browse resources</Link>
+          <Link href="/?tab=browse" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">← Browse resources</Link>
         </div>
       </header>
 

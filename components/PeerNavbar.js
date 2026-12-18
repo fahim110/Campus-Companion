@@ -4,17 +4,10 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import LineIcon from "@/components/LineIcon";
 
 const DEFAULT_NAV_ITEMS = [
-  { label: "Browse", href: "/" },
-  { label: "Discover Opportunities", href: "/" },
-  { label: "Saved Opportunities", href: "/" },
-  { label: "Upload", href: "/" },
-  { label: "My Resources", href: "/" },
-  { label: "Discussions", href: "/discussions" },
-  { label: "Find a tutor", href: "/tutoring" },
-  { label: "My requests", href: "/tutoring/requests" },
-  { label: "My tutor profile", href: "/tutoring/profile" },
+  { label: "Dashboard", href: "/" },
 ];
 
 // Navbar Content
@@ -22,13 +15,12 @@ function PeerNavbarContent({
   navItems = DEFAULT_NAV_ITEMS,
   user: providedUser,
   onLogout,
-  profileHref = "/tutoring/profile",
+  profileHref = null,
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const isControlled = providedUser !== undefined;
   const [sessionUser, setSessionUser] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
   const user = isControlled ? providedUser : sessionUser;
 
   // Check User Session
@@ -62,7 +54,6 @@ function PeerNavbarContent({
   async function handleLogout() {
     if (onLogout) {
       await onLogout();
-      setMenuOpen(false);
       return;
     }
 
@@ -77,15 +68,6 @@ function PeerNavbarContent({
       console.error("Logout failed:", error);
     }
   }
-
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((part) => part[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
-    : "U";
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#e5e5dc] bg-white">
@@ -155,44 +137,13 @@ function PeerNavbarContent({
 
         {user ? (
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-expanded={menuOpen}
-                className="flex items-center gap-2 text-sm text-[#303831]"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8eee6] text-xs font-semibold text-[#285d49]">
-                  {initials}
-                </span>
-                <span className="hidden max-w-36 truncate sm:block">
-                  {user.name}
-                </span>
-                <span className="text-xs">⌄</span>
-              </button>
-
-              {menuOpen ? (
-                <div className="absolute right-0 mt-3 w-48 rounded-xl border border-[#e5e5dc] bg-white p-2 shadow-lg">
-                  {profileHref ? (
-                    <Link
-                      href={profileHref}
-                      onClick={() => setMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-sm hover:bg-[#f3f3ea]"
-                    >
-                      My tutor profile
-                    </Link>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            {profileHref ? (
+              <Link href={profileHref} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#285d49] hover:bg-[#f3f3ea]"><LineIcon name="user" />Profile</Link>
+            ) : (
+              <button type="button" disabled title="Profile is coming soon" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-[#285d49] disabled:opacity-70"><LineIcon name="user" />Profile</button>
+            )}
+            <span className="hidden max-w-36 truncate text-sm text-[#303831] md:block">{user.name}</span>
+            <button type="button" onClick={handleLogout} className="flex items-center gap-2 rounded-lg border border-[#e5e5dc] px-3 py-2 text-sm font-semibold text-[#285d49] hover:bg-[#f3f3ea]"><LineIcon name="logout" />Sign out</button>
           </div>
         ) : null}
       </div>

@@ -23,9 +23,6 @@ function PeerNavbarContent({
   user: providedUser,
   onLogout,
   profileHref = "/tutoring/profile",
-  searchValue,
-  onSearchChange,
-  onSearchSubmit,
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -158,21 +155,6 @@ function PeerNavbarContent({
 
         {user ? (
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-            {onSearchSubmit ? (
-              <form
-                className="flex w-36 sm:w-52 lg:w-72"
-                onSubmit={onSearchSubmit}
-              >
-                <input
-                  className="w-full rounded-full border border-transparent bg-[#f2f0e8] px-3 py-2 text-xs outline-none focus:border-emerald-600 sm:px-4 sm:text-sm"
-                  aria-label="Search resources"
-                  placeholder="Search notes, books, lectures…"
-                  value={searchValue}
-                  onChange={onSearchChange}
-                />
-              </form>
-            ) : null}
-
             <div className="relative">
               <button
                 type="button"

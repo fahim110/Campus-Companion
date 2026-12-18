@@ -4,9 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
+import PptxViewer from "@/components/pptx-viewer";
 import PeerNavbar from "@/components/PeerNavbar";
 import OpportunityDiscovery from "@/components/OpportunityDiscovery";
 import SavedOpportunities from "@/components/SavedOpportunities";
+import ResourceRecommendations from "@/components/ResourceRecommendations";
+import { ALLOWED_FILE_EXTENSIONS, MAX_FILE_SIZE } from "@/lib/resource-constants";
+
+const RESOURCES_PER_PAGE = 12;
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -60,8 +65,11 @@ export default function Home() {
   const [myResources, setMyResources] = useState([]);
   const [bookmarkedResources, setBookmarkedResources] = useState([]);
   const [resourceTotal, setResourceTotal] = useState(0);
+  const [resourcePage, setResourcePage] = useState(1);
+  const [resourceQuery, setResourceQuery] = useState("");
+  const [appliedFilters, setAppliedFilters] = useState({ keyword: "", courseCode: "", type: "", sort: "newest" });
+  const [fileWarning, setFileWarning] = useState("");
   const [isLoadingResources, setIsLoadingResources] = useState(false);
-  const [keyword, setKeyword] = useState("");
   const [courseCode, setCourseCode] = useState("");
   const [resourceType, setResourceType] = useState("");
   const [sort, setSort] = useState("newest");
@@ -98,7 +106,7 @@ if (result.user?.role === "ADMIN") {
         setUser(result.user);
         const [filterResult, resourceResult, savedBookResult, bookmarkResult, ownResourceResult] = await Promise.all([
           apiRequest("/api/resources/filters"),
-          apiRequest("/api/resources"),
+          apiRequest(`/api/resources?limit=${RESOURCES_PER_PAGE}&page=1`),
           apiRequest("/api/books/saved"),
           apiRequest("/api/resources/bookmarks"),
           apiRequest("/api/resources?mine=true&limit=50", { cache: "no-store" }),
@@ -107,6 +115,7 @@ if (result.user?.role === "ADMIN") {
         const sharedResources = sharedResourcesOnly(resourceResult.resources);
         setResources(sharedResources);
         setResourceTotal(Math.max(0, resourceResult.total - (resourceResult.resources.length - sharedResources.length)));
+        setResourcePage(resourceResult.page);
         setSavedBooks(savedBookResult.books);
         setBookmarkedResources(bookmarkResult.resources);
         setMyResources(sharedResourcesOnly(ownResourceResult.resources));
@@ -127,15 +136,25 @@ if (result.user?.role === "ADMIN") {
   async function loadResources(filters = {}) {
     setIsLoadingResources(true);
     try {
+      const selected = { ...appliedFilters, ...filters };
       const params = new URLSearchParams();
-      if (filters.keyword ?? keyword) params.set("q", filters.keyword ?? keyword);
-      if (filters.courseCode ?? courseCode) params.set("courseCode", filters.courseCode ?? courseCode);
-      if (filters.type ?? resourceType) params.set("type", filters.type ?? resourceType);
-      params.set("sort", filters.sort ?? sort);
+      if (selected.keyword) params.set("q", selected.keyword);
+      if (selected.courseCode) params.set("courseCode", selected.courseCode);
+      if (selected.type) params.set("type", selected.type);
+      params.set("sort", selected.sort);
+      params.set("page", String(filters.page ?? resourcePage));
+      params.set("limit", String(RESOURCES_PER_PAGE));
       const result = await apiRequest(`/api/resources?${params.toString()}`, { cache: "no-store" });
+      const lastPage = Math.max(1, Math.ceil(result.total / RESOURCES_PER_PAGE));
+      if (result.page > lastPage) {
+        await loadResources({ ...selected, page: lastPage });
+        return;
+      }
       const sharedResources = sharedResourcesOnly(result.resources);
       setResources(sharedResources);
       setResourceTotal(Math.max(0, result.total - (result.resources.length - sharedResources.length)));
+      setResourcePage(result.page);
+      setAppliedFilters({ keyword: selected.keyword, courseCode: selected.courseCode, type: selected.type, sort: selected.sort });
     } catch (error) {
       setNotice(error.message);
       setNoticeIsError(true);
@@ -219,7 +238,7 @@ if (result.user?.role === "ADMIN") {
       setNoticeIsError(false);
       await Promise.all([
         loadFilterValues(),
-        loadResources({ keyword: "", courseCode: "", type: "" }),
+        loadResources({ keyword: "", courseCode: "", type: "", sort: "newest", page: 1 }),
         loadSavedBooks(),
         loadMyResources(),
         loadBookmarkedResources(),
@@ -273,7 +292,18 @@ if (result.user?.role === "ADMIN") {
     event.preventDefault();
     setNotice("");
     setNoticeIsError(false);
-    await loadResources();
+    await loadResources({ keyword: resourceQuery.trim(), courseCode, type: resourceType, sort, page: 1 });
+  }
+
+  function checkUploadFile(event) {
+    const file = event.currentTarget.files?.[0];
+    if (!file) { setFileWarning(""); return; }
+    const extension = file.name.includes(".") ? `.${file.name.split(".").pop().toLowerCase()}` : "";
+    const warning = !ALLOWED_FILE_EXTENSIONS.has(extension)
+      ? "File type not supported. Choose a PDF, Word, PowerPoint, text, or image file."
+      : file.size > MAX_FILE_SIZE ? "Files must be 10 MB or smaller." : "";
+    setFileWarning(warning);
+    if (warning) event.currentTarget.value = "";
   }
 
   async function handleBookSearch(event) {
@@ -300,21 +330,6 @@ if (result.user?.role === "ADMIN") {
     } finally {
       setIsSearchingBooks(false);
     }
-  }
-
-  async function handleGlobalSearch(event) {
-    event.preventDefault();
-    const query = keyword.trim();
-    setActiveTab("browse");
-    setCourseCode("");
-    setResourceType("");
-    setSort("newest");
-    setBookQuery(query);
-    setNotice("");
-    await Promise.all([
-      loadResources({ keyword: query, courseCode: "", type: "", sort: "newest" }),
-      searchBooks(query),
-    ]);
   }
 
   async function handleSaveBook(book) {
@@ -368,7 +383,7 @@ if (result.user?.role === "ADMIN") {
 
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} searchValue={keyword} onSearchChange={(event) => setKeyword(event.target.value)} onSearchSubmit={handleGlobalSearch} />
+      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} />
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}
@@ -412,27 +427,36 @@ if (result.user?.role === "ADMIN") {
               </form>
             </section>
             <div className="mb-6"><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Discover</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Browse resources</h1><p className="mt-2 text-sm text-slate-600">Find study materials shared by students across your campus.</p></div>
+            {user.role === "STUDENT" ? <ResourceRecommendations /> : null}
             <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
               <aside className="rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="font-semibold">Filter resources</h2>
                 <form className="mt-4 space-y-4" onSubmit={handleSearch}>
+                  <label className="block text-sm font-medium">Search<input className={`${inputClass} mt-1`} value={resourceQuery} onChange={(event) => setResourceQuery(event.target.value)} placeholder="Title, course, or uploader" /></label>
                   <label className="block text-sm font-medium">Course<select className={`${inputClass} mt-1`} value={courseCode} onChange={(event) => setCourseCode(event.target.value)}><option value="">Any course</option>{courses.map((course) => <option key={course.id} value={course.code}>{course.code}</option>)}</select></label>
                   <label className="block text-sm font-medium">Type<select className={`${inputClass} mt-1`} value={resourceType} onChange={(event) => setResourceType(event.target.value)}><option value="">All types</option>{RESOURCE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                   <label className="block text-sm font-medium">Order<select className={`${inputClass} mt-1`} value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title</option></select></label>
                   <button className={`${buttonClass} w-full`} type="submit">Apply filters</button>
-                  <button className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="button" onClick={() => { setKeyword(""); setCourseCode(""); setResourceType(""); setSort("newest"); loadResources({ keyword: "", courseCode: "", type: "", sort: "newest" }); }}>Clear filters</button>
+                  <button className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="button" onClick={() => { setResourceQuery(""); setCourseCode(""); setResourceType(""); setSort("newest"); loadResources({ keyword: "", courseCode: "", type: "", sort: "newest", page: 1 }); }}>Clear filters</button>
                 </form>
               </aside>
               <section>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Quick resource type filters">
-                    {[ ["", "All"], ["LECTURE_NOTE", "Lecture notes"], ["SLIDES", "Slides"], ["PAST_PAPER", "Past papers"] ].map(([type, label]) => <button key={label} onClick={() => { setResourceType(type); loadResources({ type }); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${resourceType === type ? "bg-emerald-800 text-white" : "bg-white text-slate-700 hover:bg-emerald-50"}`}>{label}</button>)}
+                    {[ ["", "All"], ["LECTURE_NOTE", "Lecture notes"], ["SLIDES", "Slides"], ["PAST_PAPER", "Past papers"] ].map(([type, label]) => <button key={label} onClick={() => { setResourceType(type); loadResources({ type, page: 1 }); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${appliedFilters.type === type ? "bg-emerald-800 text-white" : "bg-white text-slate-700 hover:bg-emerald-50"}`}>{label}</button>)}
                   </div>
                   <p className="text-sm text-slate-600">{resourceTotal} resource{resourceTotal === 1 ? "" : "s"}</p>
                 </div>
                 {isLoadingResources ? <p className="rounded-xl bg-white p-5 text-sm text-slate-600">Loading resources…</p> : null}
                 {!isLoadingResources && resources.length === 0 ? <p className="rounded-xl bg-white p-6 text-sm text-slate-600">No resources found. Try different filters or upload the first one.</p> : null}
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{resources.map((resource) => <ResourceCard key={resource.id} resource={resource} user={user} onChanged={loadResources} onMessage={(text, isError = false) => { setNotice(text); setNoticeIsError(isError); }} />)}</div>
+                {resourceTotal > RESOURCES_PER_PAGE && !isLoadingResources ? (
+                  <nav aria-label="Resource pages" className="mt-5 flex items-center justify-end gap-3">
+                    <button type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={resourcePage <= 1} onClick={() => loadResources({ page: resourcePage - 1 })}>Previous</button>
+                    <span className="text-sm text-slate-600">Page {resourcePage} of {Math.ceil(resourceTotal / RESOURCES_PER_PAGE)}</span>
+                    <button type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold disabled:opacity-40" disabled={resourcePage >= Math.ceil(resourceTotal / RESOURCES_PER_PAGE)} onClick={() => loadResources({ page: resourcePage + 1 })}>Next page</button>
+                  </nav>
+                ) : null}
               </section>
             </div>
           </>
@@ -443,8 +467,8 @@ if (result.user?.role === "ADMIN") {
         ) : activeTab === "upload" ? (
           <section className="mx-auto w-full max-w-5xl">
             <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Contribute</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Upload a resource</h1><p className="mt-2 text-sm text-slate-600">Share notes and learning materials with everyone in your campus community.</p>
-            <form className="mt-6 space-y-5" onSubmit={handleUpload}>
-              <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-800/30 bg-white p-6 text-center hover:border-emerald-700"><span className="text-lg font-semibold">Choose a file to upload</span><span className="mt-1 text-sm text-slate-500">PDF, Office, text, or image · up to 10 MB</span><input className="mt-4 max-w-full text-sm" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" /></label>
+            <form className="mt-6 space-y-5" onSubmit={handleUpload} onReset={() => setFileWarning("")}>
+              <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-800/30 bg-white p-6 text-center hover:border-emerald-700"><span className="text-lg font-semibold">Choose a file to upload</span><span className="mt-1 text-sm text-slate-500">PDF, Office, text, or image · up to 10 MB</span><input className="mt-4 max-w-full text-sm" name="file" type="file" required accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.png,.jpg,.jpeg" onChange={checkUploadFile} aria-describedby={fileWarning ? "file-warning" : undefined} />{fileWarning ? <span id="file-warning" role="alert" className="mt-2 text-sm font-medium text-red-700">{fileWarning}</span> : null}</label>
               <div className="rounded-2xl bg-white p-5 shadow-sm sm:p-6">
                 <label className="block text-sm font-medium">Title<input className={`${inputClass} mt-1`} name="title" required maxLength={200} placeholder="Give your resource a clear title" /></label>
                 <div className="mt-4 grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium">Course <span className="font-normal text-slate-500">(optional)</span><input className={`${inputClass} mt-1`} name="courseCode" maxLength={100} placeholder="Enter a course code or name" /></label><label className="block text-sm font-medium">Type<select className={`${inputClass} mt-1`} name="type" defaultValue="LECTURE_NOTE">{RESOURCE_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label></div>
@@ -506,6 +530,7 @@ function ResourceCard({ resource, user, onChanged, onMessage, showThumbnail = tr
   const hasUploadedFile = resource.fileUrl === `/api/resources/${resource.id}/download`;
   const fileExtension = resource.fileName.split(".").pop().toLowerCase();
   const isPdf = fileExtension === "pdf";
+  const isPptx = fileExtension === "pptx";
   const isImage = ["png", "jpg", "jpeg"].includes(fileExtension);
   const typeLabel = RESOURCE_TYPES.find(([value]) => value === resource.type)?.[1] || "Resource";
   const uploadedDate = new Date(resource.createdAt).toLocaleDateString();
@@ -564,6 +589,7 @@ function ResourceCard({ resource, user, onChanged, onMessage, showThumbnail = tr
             <div className={showThumbnail ? "min-w-0" : "min-w-0 flex-1"}>
             {showThumbnail ? <Link href={`/resources/${resource.id}`} className="relative mb-3 flex h-40 items-end overflow-hidden rounded-xl bg-gradient-to-br from-emerald-50 to-slate-100 p-4" aria-label={`Preview ${resource.title}`}>
               {hasUploadedFile && isPdf ? <div className="pointer-events-none absolute inset-0"><PdfViewer src={`/api/resources/${resource.id}/download?preview=1`} thumbnail /></div> : null}
+              {hasUploadedFile && isPptx ? <div className="pointer-events-none absolute inset-0"><PptxViewer src={`/api/resources/${resource.id}/download?preview=1`} thumbnail /></div> : null}
               {hasUploadedFile && isImage ? <Image src={`/api/resources/${resource.id}/download?preview=1`} alt={`Preview of ${resource.title}`} fill unoptimized sizes="(max-width: 640px) 100vw, 320px" className="object-cover" /> : null}
               <span className="relative rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-emerald-900 shadow-sm">{typeLabel}</span>
             </Link> : null}
@@ -597,14 +623,16 @@ function ResourceThumbnail({ resource }) {
   const hasUploadedFile = resource.fileUrl === `/api/resources/${resource.id}/download`;
   const fileExtension = resource.fileName?.split(".").pop().toLowerCase();
   const isPdf = hasUploadedFile && fileExtension === "pdf";
+  const isPptx = hasUploadedFile && fileExtension === "pptx";
   const isImage = hasUploadedFile && ["png", "jpg", "jpeg"].includes(fileExtension);
   const typeLabel = RESOURCE_TYPES.find(([value]) => value === resource.type)?.[1] || "Resource";
 
   return (
     <Link href={`/resources/${resource.id}`} className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-gradient-to-br from-emerald-50 to-slate-100" aria-label={`Preview ${resource.title}`}>
       {isPdf ? <div className="pointer-events-none absolute inset-0"><PdfViewer src={`/api/resources/${resource.id}/download?preview=1`} thumbnail /></div> : null}
+      {isPptx ? <div className="pointer-events-none absolute inset-0"><PptxViewer src={`/api/resources/${resource.id}/download?preview=1`} thumbnail /></div> : null}
       {isImage ? <Image src={`/api/resources/${resource.id}/download?preview=1`} alt={`Preview of ${resource.title}`} fill unoptimized sizes="112px" className="object-cover" /> : null}
-      {!isPdf && !isImage ? <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-[10px] font-semibold text-emerald-900">{typeLabel}</span> : null}
+      {!isPdf && !isPptx && !isImage ? <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-[10px] font-semibold text-emerald-900">{typeLabel}</span> : null}
     </Link>
   );
 }

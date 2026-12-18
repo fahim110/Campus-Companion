@@ -30,6 +30,7 @@ export async function GET(request, { params }) {
       jpg: "image/jpeg",
       jpeg: "image/jpeg",
       txt: "text/plain; charset=utf-8",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     };
     if (isPreview && !previewTypes[extension]) {
       return NextResponse.json({ error: "Preview is not available for this file type." }, { status: 415 });

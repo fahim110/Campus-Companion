@@ -110,20 +110,6 @@ function OpportunityDetailsContent() {
     });
   };
 
-const navigationItems = user
-  ? [
-      { label: "Browse", href: "/" },
-      { label: "Discover Opportunities", href: "/?tab=opportunities" },
-      { label: "Saved Opportunities", href: "/?tab=saved-opportunities" },
-      { label: "Upload", href: "/?tab=upload" },
-      { label: "My Resources", href: "/?tab=my-resources" },
-      { label: "Discussions", href: "/discussions" },
-      { label: "Find a tutor", href: "/tutoring" },
-      { label: "My requests", href: "/tutoring/requests" },
-      { label: "My tutor profile", href: "/tutoring/profile" },
-    ]
-  : [];
-
   const mapUrl =
     opportunity?.latitude != null &&
     opportunity?.longitude != null
@@ -135,7 +121,6 @@ const navigationItems = user
     return (
       <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
         <PeerNavbar
-          navItems={navigationItems}
           user={user}
           onLogout={handleLogout}
           profileHref={null}
@@ -160,7 +145,6 @@ const navigationItems = user
     return (
       <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
         <PeerNavbar
-          navItems={navigationItems}
           user={user}
           onLogout={handleLogout}
           profileHref={null}
@@ -194,7 +178,6 @@ const navigationItems = user
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
       <PeerNavbar
-        navItems={navigationItems}
         user={user}
         onLogout={handleLogout}
         profileHref={null}
@@ -347,7 +330,7 @@ const navigationItems = user
                 </h2>
 
                 <p className="mt-2 text-sm text-slate-600">
-                  Visit the organizer's registration page to learn
+                  Visit the organizer&apos;s registration page to learn
                   more and register.
                 </p>
 

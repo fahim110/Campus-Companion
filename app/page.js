@@ -1,11 +1,12 @@
 "use client";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
 import PptxViewer from "@/components/pptx-viewer";
 import PeerNavbar from "@/components/PeerNavbar";
+import StudentDashboard from "@/components/StudentDashboard";
 import OpportunityDiscovery from "@/components/OpportunityDiscovery";
 import SavedOpportunities from "@/components/SavedOpportunities";
 import ResourceRecommendations from "@/components/ResourceRecommendations";
@@ -48,11 +49,23 @@ const inputClass = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2
 const buttonClass = "rounded-lg bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900 disabled:opacity-50";
 
 export default function Home() {
+  return <Suspense fallback={<main className="min-h-screen bg-[#f4f2eb]" />}><HomeContent /></Suspense>;
+}
+
+function HomeContent() {
 
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab");
+  const activeTab = ["browse", "upload", "my-resources", "opportunities", "saved-opportunities"].includes(requestedTab) ? requestedTab : "dashboard";
+  const requestedView = searchParams.get("view");
+  const myResourcesView = ["uploads", "bookmarks", "saved"].includes(requestedView) ? requestedView : "uploads";
 
-  const [activeTab, setActiveTab] = useState("browse");
-  const [myResourcesView, setMyResourcesView] = useState("uploads");
+  function navigateToTab(tab, view) {
+    const params = new URLSearchParams({ tab });
+    if (view) params.set("view", view);
+    router.push(`/?${params.toString()}`);
+  }
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [authMode, setAuthMode] = useState("login");
@@ -281,7 +294,7 @@ if (result.user?.role === "ADMIN") {
       setNotice("Resource uploaded.");
       setNoticeIsError(false);
       await Promise.all([loadResources(), loadMyResources(), loadFilterValues()]);
-      setActiveTab("my-resources");
+      navigateToTab("my-resources", "uploads");
     } catch (error) {
       setNotice(error.message);
       setNoticeIsError(true);
@@ -369,21 +382,9 @@ if (result.user?.role === "ADMIN") {
     }
   }
 
-  const navigationItems = user ? [
-    { label: "Browse", active: activeTab === "browse", onClick: () => setActiveTab("browse") },
-    { label: "Discover Opportunities", active: activeTab === "opportunities", onClick: () => setActiveTab("opportunities"), },
-    { label: "Saved Opportunities", active: activeTab === "saved-opportunities", onClick: () => setActiveTab("saved-opportunities"), },
-    { label: "Upload", active: activeTab === "upload", onClick: () => setActiveTab("upload") },
-    { label: "My Resources", active: activeTab === "my-resources", onClick: () => { setActiveTab("my-resources"); loadMyResources(); loadSavedBooks(); loadBookmarkedResources(); } },
-    { label: "Discussions", href: "/discussions" },
-    { label: "Find a tutor", href: "/tutoring" },
-    { label: "My requests", href: "/tutoring/requests" },
-    { label: "My tutor profile", href: "/tutoring/profile" },
-  ] : [];
-
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <PeerNavbar navItems={navigationItems} user={user} onLogout={handleLogout} profileHref={null} />
+      <PeerNavbar navItems={[{ label: "Dashboard", href: "/", active: activeTab === "dashboard" }]} user={user} onLogout={handleLogout} />
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}
@@ -410,6 +411,8 @@ if (result.user?.role === "ADMIN") {
   </p>
 )}
           </section>
+        ) : activeTab === "dashboard" ? (
+          <StudentDashboard user={user} />
         ) : activeTab === "browse" ? (
           <>
             <section className="relative z-[5] mb-6 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
@@ -482,7 +485,7 @@ if (result.user?.role === "ADMIN") {
             <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Your account</p><h1 className="mt-1 text-3xl font-bold tracking-tight">My Resources</h1><p className="mt-2 text-sm text-slate-600">Manage your uploads and personal book list.</p>
             <div className="mt-5 flex gap-5 border-b border-slate-300">
               {[["uploads", "Uploads"], ["bookmarks", "Saved resources"], ["saved", "Saved books"]].map(([tab, label]) => (
-                <button key={tab} onClick={() => { setMyResourcesView(tab); if (tab === "bookmarks") loadBookmarkedResources(); }} className={`border-b-2 px-1 py-3 text-sm font-semibold ${myResourcesView === tab ? "border-emerald-800 text-emerald-800" : "border-transparent text-slate-600"}`}>
+                <button key={tab} onClick={() => { navigateToTab("my-resources", tab); if (tab === "bookmarks") loadBookmarkedResources(); }} className={`border-b-2 px-1 py-3 text-sm font-semibold ${myResourcesView === tab ? "border-emerald-800 text-emerald-800" : "border-transparent text-slate-600"}`}>
                   {label}
                 </button>
               ))}

@@ -7,6 +7,7 @@ import PdfViewer from "@/components/pdf-viewer";
 import PeerNavbar from "@/components/PeerNavbar";
 import OpportunityDiscovery from "@/components/OpportunityDiscovery";
 import SavedOpportunities from "@/components/SavedOpportunities";
+import ResourceRecommendations from "@/components/ResourceRecommendations";
 
 const RESOURCE_TYPES = [
   ["LECTURE_NOTE", "Lecture notes"],
@@ -392,6 +393,7 @@ export default function Home() {
               </form>
             </section>
             <div className="mb-6"><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Discover</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Browse resources</h1><p className="mt-2 text-sm text-slate-600">Find study materials shared by students across your campus.</p></div>
+            {user.role === "STUDENT" ? <ResourceRecommendations /> : null}
             <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
               <aside className="rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="font-semibold">Filter resources</h2>

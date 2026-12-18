@@ -60,6 +60,9 @@ function ResourceDetailsContent() {
           setFeedbackCount(feedbackResult.feedbackCount);
           setRating(feedbackResult.myFeedback?.rating ?? 0);
           setComment(feedbackResult.myFeedback?.comment ?? "");
+          if (userResult.user.role === "STUDENT" && resourceResult.resource.uploader.id !== userResult.user.id) {
+            fetch(`/api/resources/${id}/view`, { method: "POST", credentials: "same-origin" }).catch(() => {});
+          }
         }
       })
       .catch((loadError) => {

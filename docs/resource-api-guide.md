@@ -27,6 +27,10 @@ Resource types must match the Prisma enum:
 | `POST /api/resources/{id}/bookmark` | Save a resource for later |
 | `DELETE /api/resources/{id}/bookmark` | Remove a resource from the user's saved list |
 | `GET /api/resources/bookmarks` | List the signed-in user's saved resources |
+| `GET /api/resources/recommendations` | Get up to eight suggestions for the signed-in student |
+| `GET /api/resources/preferences` | Read the student's selected course codes and interests |
+| `PATCH /api/resources/preferences` | Save course codes and interests |
+| `POST /api/resources/{id}/view` | Record an eligible resource open |
 | `GET /api/books/search?q=...` | Search book references through Open Library |
 | `GET /api/books/saved` | List the signed-in user's saved books |
 | `POST /api/books/saved` | Save a book returned by Open Library |
@@ -91,6 +95,16 @@ Saved books use the existing Resource model with type `BOOK_REFERENCE`. The Open
 4. Ownership is checked on the server before changing or downloading a resource.
 5. Files are kept outside `public`; the download route checks visibility before returning file bytes.
 6. Search combines optional keyword, course, and type conditions, then applies ordering and pagination.
+
+## Academic resource recommendations
+
+On Browse, students can open **Edit preferences** to enter course codes and comma separated interests. The preferences route saves course selections in `UserCourse` and interests on `User`. A course code is added to `Course` if it does not exist yet.
+
+The recommendation route ranks visible uploads from other students. A selected course match adds 6 points, an interest match adds 4, a course from recent views or bookmarks adds 2, and a matching resource type adds 1. Previously viewed resources lose 3 points. Ties use the newest upload date. Resources in the recent bookmark list are excluded from suggestions. When there are no matches, newer resources appear first. Each suggestion shows its main reason.
+
+Opening another student's resource records a `ResourceView`. Reopening it within 30 minutes normally counts once. Recommendations use up to 100 recent views and 100 recent bookmarks. Hidden resources and personal Open Library saves are excluded.
+
+For a demo, sign in as a student, select a course matching another student's upload, and save your preferences. Check **Recommended for you** on Browse. Open or bookmark a resource and return to Browse to see activity influence the suggestions. The existing database models support this feature without a migration.
 
 ## Local storage note
 

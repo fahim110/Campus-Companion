@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import PdfViewer from "@/components/pdf-viewer";
+import PptxViewer from "@/components/pptx-viewer";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
@@ -153,6 +154,7 @@ function ResourceDetailsContent() {
 
   const fileExtension = resource.fileName.split(".").pop().toLowerCase();
   const isPdf = fileExtension === "pdf";
+  const isPptx = fileExtension === "pptx";
   const isImage = ["png", "jpg", "jpeg"].includes(fileExtension);
   const isText = fileExtension === "txt";
   const hasUploadedFile = resource.fileUrl === `/api/resources/${resource.id}/download`;
@@ -172,11 +174,13 @@ function ResourceDetailsContent() {
         <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Resource details</p>
         <div className="mt-4 grid items-start gap-5 lg:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.9fr)]">
           <section className="overflow-hidden rounded-2xl">
-            <div className={isPdf ? "flex items-center justify-center" : "flex min-h-[55vh] items-center justify-center overflow-hidden rounded-xl bg-slate-100 lg:min-h-[72vh]"}>
+            <div className={isPdf || isPptx ? "flex items-center justify-center" : "flex min-h-[55vh] items-center justify-center overflow-hidden rounded-xl bg-slate-100 lg:min-h-[72vh]"}>
               {!hasUploadedFile ? (
                 <p className="max-w-md p-8 text-center text-sm text-slate-600">This resource record has no uploaded file to preview.</p>
               ) : isPdf ? (
                 <PdfViewer src={previewUrl} />
+              ) : isPptx ? (
+                <PptxViewer src={previewUrl} />
               ) : isImage ? (
                 <Image src={previewUrl} alt={resource.title} width={1600} height={1200} unoptimized className="max-h-[75vh] w-full object-contain" />
               ) : isText ? (

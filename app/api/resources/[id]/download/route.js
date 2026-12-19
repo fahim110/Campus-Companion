@@ -22,14 +22,27 @@ export async function GET(request, { params }) {
 
   try {
     const file = await readResourceFile(id);
+    const isPreview = request.nextUrl.searchParams.get("preview") === "1";
+    const extension = resource.fileName.includes(".") ? resource.fileName.split(".").pop().toLowerCase() : "";
+    const previewTypes = {
+      pdf: "application/pdf",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      txt: "text/plain; charset=utf-8",
+      pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    };
+    if (isPreview && !previewTypes[extension]) {
+      return NextResponse.json({ error: "Preview is not available for this file type." }, { status: 415 });
+    }
     const fallbackName = resource.fileName
       .replace(/[^\x20-\x7E]/g, "_")
       .replace(/[\\"\r\n]/g, "_");
     const encodedName = encodeURIComponent(resource.fileName).replace(/'/g, "%27");
     return new Response(new Uint8Array(file), {
       headers: {
-        "Content-Type": resource.mimeType || "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
+        "Content-Type": isPreview ? previewTypes[extension] : resource.mimeType || "application/octet-stream",
+        "Content-Disposition": `${isPreview ? "inline" : "attachment"}; filename="${fallbackName}"; filename*=UTF-8''${encodedName}`,
         "Content-Length": String(file.byteLength),
         "X-Content-Type-Options": "nosniff",
       },

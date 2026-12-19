@@ -2,6 +2,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { NextResponse } from "next/server";
+import { Resend } from "resend";
 
 const ALLOWED_DURATIONS = [30, 45, 60, 90, 120];
 const ALLOWED_FORMATS = ["ONLINE", "IN_PERSON"];
@@ -156,6 +157,47 @@ export async function POST(req) {
       },
     });
 
+        // Send email notification to tutor
+    if (process.env.RESEND_API_KEY) {
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY);
+
+        const { error: emailError } = await resend.emails.send({
+          from: "Campus Companion <onboarding@resend.dev>",
+          to: [tutor.user.email],
+          subject: "You received a new tutoring request!",
+          text: `
+    Hello ${tutor.user.name},
+
+    You have received a new tutoring request from ${user.name}.
+
+    Student contact information:
+    Email: ${user.email}
+    Student ID: ${user.studentId || "Not provided"}
+    Department: ${user.department || "Not provided"}
+
+    Course: ${request.course}
+    Subject: ${request.subject}
+    Description: ${request.description}
+    Preferred Date: ${preferredDate}
+    Preferred Time: ${request.preferredTime}
+    Duration: ${request.durationMinutes} minutes
+    Meeting Format: ${request.meetingFormat}
+
+    Please log in to Campus Companion to review this request.
+
+    Campus Companion Team
+          `,
+        });
+
+        if (emailError) {
+          console.error("Resend email error:", emailError);
+        }
+      } catch (emailError) {
+        console.error("Email notification failed:", emailError);
+      }
+    }
+
     return NextResponse.json(
       {
         message: "Tutoring request submitted successfully.",
@@ -200,6 +242,9 @@ export async function GET(req) {
           select: {
             id: true,
             name: true,
+            email: true,
+            studentId: true,
+            department: true,
             avatarUrl: true,
           },
         },
@@ -210,7 +255,9 @@ export async function GET(req) {
               select: {
                 id: true,
                 name: true,
+                email: true,
                 avatarUrl: true,
+                department: true,
               },
             },
           },
@@ -221,7 +268,25 @@ export async function GET(req) {
       },
     });
 
-    return NextResponse.json(requests);
+    const requestsWithPhotoUrls = requests.map((item) => ({
+      ...item,
+      student: {
+        ...item.student,
+        avatarUrl: item.student.avatarUrl?.startsWith("/api/profile/photo")
+          ? `/api/profile/photo?userId=${item.student.id}&v=${encodeURIComponent(item.student.avatarUrl.split("v=")[1] || "")}`
+          : item.student.avatarUrl,
+      },
+      tutor: {
+        ...item.tutor,
+        user: {
+          ...item.tutor.user,
+          avatarUrl: item.tutor.user.avatarUrl?.startsWith("/api/profile/photo")
+            ? `/api/profile/photo?userId=${item.tutor.user.id}&v=${encodeURIComponent(item.tutor.user.avatarUrl.split("v=")[1] || "")}`
+            : item.tutor.user.avatarUrl,
+        },
+      },
+    }));
+    return NextResponse.json(requestsWithPhotoUrls);
   } catch (error) {
     console.error("Get tutoring requests error:", error);
 

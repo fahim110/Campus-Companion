@@ -272,6 +272,12 @@ export async function GET(req) {
 
       return {
         ...tutor,
+        user: {
+          ...tutor.user,
+          avatarUrl: tutor.user.avatarUrl?.startsWith("/api/profile/photo")
+            ? `/api/profile/photo?userId=${tutor.user.id}&v=${encodeURIComponent(tutor.user.avatarUrl.split("v=")[1] || "")}`
+            : tutor.user.avatarUrl,
+        },
         averageRating: rating?._avg.rating
           ? Number(rating._avg.rating.toFixed(1))
           : 0,

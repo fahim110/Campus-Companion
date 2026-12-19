@@ -2,6 +2,7 @@
 import PeerNavbar from "@/components/PeerNavbar";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import UserAvatar from "@/components/UserAvatar";
 
 
 // Input Styling
@@ -16,34 +17,28 @@ function TutorCard({ tutor }) {
   const courses = (tutor.courses || "").split(",").map(c => c.trim()).filter(Boolean);
 
   return (
-    <article className="flex flex-col rounded-2xl border border-[#e1e2d9] bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg">
+    <article className="flex h-full min-h-[450px] flex-col rounded-2xl border border-[#e1e2d9] bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg">
 
       {/* Tutor Profile */}
-      <div className="flex items-start gap-4">
-        {tutor.user.avatarUrl ? (
-          <img src={tutor.user.avatarUrl} alt={name} className="h-14 w-14 rounded-full object-cover" />
-        ) : (
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#e8eee6] text-lg font-semibold text-[#285d49]">
-            {initials}
-          </div>
-        )}
+      <div className="flex min-h-[82px] items-start gap-4">
+        <UserAvatar name={name} src={tutor.user.avatarUrl} alt={name} className="h-14 w-14 text-lg" />
 
         <div className="min-w-0 flex-1">
-          <h2 className="font-semibold text-[#28332c]">{name}</h2>
-          <p className="mt-1 text-xs text-[#858980]">
+          <h2 className="line-clamp-1 min-h-6 break-words font-semibold text-[#28332c]" title={name}>{name}</h2>
+          <p className="mt-1 line-clamp-1 min-h-4 text-xs text-[#858980]" title={tutor.major || "Student"}>
             {tutor.yearOfStudy
               ? tutor.yearOfStudy[0] + tutor.yearOfStudy.slice(1).toLowerCase()
               : "Student"}
             {tutor.major && ` · ${tutor.major}`}
           </p>
-          {tutor.universityName && (
-            <p className="mt-1 text-xs text-[#858980]">{tutor.universityName}</p>
-          )}
+          {tutor.universityName ? (
+            <p className="mt-1 line-clamp-1 min-h-4 text-xs text-[#858980]" title={tutor.universityName}>{tutor.universityName}</p>
+          ) : <p className="mt-1 min-h-4" />}
         </div>
       </div>
 
       {/* Tutor Rating & Sessions */}
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <div className="mt-3 flex min-h-5 flex-wrap items-center gap-2 text-xs">
         <div className="flex items-center gap-1.5">
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -78,18 +73,18 @@ function TutorCard({ tutor }) {
       </div>
 
       {/* Tutor Subjects */}
-      <div className="mt-5 flex flex-wrap gap-2">
+      <div className="mt-5 flex min-h-8 flex-wrap content-start gap-2">
         {subjects.slice(0, 4).map((subject) => (
-          <span key={subject} className="rounded-full px-3 py-1 text-xs text-[#62685e]">
+          <span key={subject} className="rounded-full py-1 pr-3 text-xs text-[#62685e]">
             {subject}
           </span>
         ))}
       </div>
 
       {/* Tutor Courses */}
-      {courses.length > 0 && (
-        <p className="mt-3 text-xs text-[#858980]">Courses: {courses.join(", ")}</p>
-      )}
+      {courses.length > 0 ? (
+        <p className="mt-3 line-clamp-1 min-h-4 text-xs text-[#858980]" title={courses.join(", ")}>Courses: {courses.join(", ")}</p>
+      ) : <div className="mt-3 min-h-4" />}
 
       {/* Tutor Introduction */}
       <p className="mt-4 line-clamp-2 min-h-10 text-sm leading-6 text-[#858980]">
@@ -103,9 +98,7 @@ function TutorCard({ tutor }) {
       </div>
 
       {/* Tutor Availability */}
-      {tutor.availability && (
-        <p className="mt-3 text-xs text-[#777d73]">◷ {tutor.availability}</p>
-      )}
+      <p className="mt-3 line-clamp-1 min-h-4 text-xs text-[#777d73]" title={tutor.availability || "Availability not specified"}>{tutor.availability ? `◷ ${tutor.availability}` : ""}</p>
 
       {/* View Profile Link */}
       <div className="mt-auto flex justify-end border-t border-[#e8e9e1] pt-4">

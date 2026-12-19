@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import PeerNavbar from "@/components/PeerNavbar";
+import UserAvatar from "@/components/UserAvatar";
 
 // Main My Requests Page
 export default function MyRequestsPage() {
@@ -312,13 +313,13 @@ export default function MyRequestsPage() {
       <PeerNavbar />
 
       {/* Account Content */}
-      <section className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:px-10">
-        <p className="text-sm-20 font-bold  tracking-wide text-[#00634c]">
-          Manage your tutoring requests.
-        </p>
+      <section className="mx-auto w-full max-w-[1600px] px-4 py-10 sm:px-6 lg:px-8">
+        <p className="text-sm font-semibold tracking-wide text-[#54715f]">TUTORING</p>
+        <h1 className="mt-2 text-3xl font-bold text-[#285d49]">Manage your requests</h1>
+        <p className="mt-2 text-sm text-[#777d73]">Review tutoring requests and keep track of your sessions.</p>
 
         {/* Tabs */}
-        <div className="mt-5 flex gap-8 border-b border-[#d4d4ca]">
+        <div className="mt-7 flex gap-6 border-b border-[#d4d4ca]">
           <button
             onClick={() => setActiveTab("received")}
             className={`border-b-2 px-1 pb-4 text-sm font-semibold ${
@@ -327,7 +328,7 @@ export default function MyRequestsPage() {
                 : "border-transparent text-gray-600"
             }`}
           >
-            Tutor Request
+            Received
           </button>
 
           <button
@@ -338,39 +339,39 @@ export default function MyRequestsPage() {
                 : "border-transparent text-gray-600"
             }`}
           >
-            Tutoring Request
+            Sent
           </button>
         </div>
 
         {/* Request List */}
-        <div className="mt-6 space-y-4">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {loading ? (
-            <div className="rounded-3xl bg-white p-8 text-gray-600">
+            <div className="rounded-2xl border border-[#e1e2d9] bg-white p-6 text-gray-600">
               Loading requests...
             </div>
           ) : message ? (
-            <div className="rounded-3xl bg-white p-8 text-red-600">
+            <div className="rounded-2xl border border-red-100 bg-white p-6 text-red-600">
               {message}
             </div>
           ) : displayedRequests.length === 0 ? (
-            <div className="rounded-3xl bg-white p-8 text-gray-600">
+            <div className="rounded-2xl border border-[#e1e2d9] bg-white p-6 text-gray-600 lg:col-span-2">
               {activeTab === "received"
                 ? "You have not received any tutoring requests yet."
                 : "You have not sent any tutoring requests yet."}
             </div>
           ) : (
             displayedRequests.map((request) => (
-              <div
+              <article
                 key={request.id}
-                className="rounded-2xl border border-[#e8e8df] bg-white p-6"
+                className="flex h-full flex-col rounded-2xl border border-[#e1e2d9] bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-lg"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-[#172033]">
+                  <div className="min-w-0">
+                    <h2 className="line-clamp-1 text-lg font-semibold text-[#28332c]">
                       {request.subject}
                     </h2>
 
-                    <p className="mt-1 text-sm text-gray-600">
+                    <p className="mt-1 text-sm text-[#858980]">
                       {request.course}
                     </p>
                   </div>
@@ -384,43 +385,47 @@ export default function MyRequestsPage() {
                   </span>
                 </div>
 
-                <div className="mt-4 space-y-2 text-sm text-gray-600">
-                  <p>
-                    <strong>
-                      {activeTab === "received" ? "Student: " : "Tutor: "}
-                    </strong>
-                    {activeTab === "received"
-                      ? request.student?.name
-                      : request.tutor?.user?.name}
-                  </p>
+                <div className="mt-5 grid gap-x-5 gap-y-3 text-sm text-[#62685e] [&_strong]:font-semibold [&_strong]:text-[#34483b] sm:grid-cols-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {(() => {
+                      const contact = activeTab === "received" ? request.student : request.tutor?.user;
+                      const initials = (contact?.name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+                      return <UserAvatar name={contact?.name} src={contact?.avatarUrl} className="h-9 w-9 text-xs" />;
+                    })()}
+                    <p className="min-w-0 truncate"><strong>{activeTab === "received" ? "Student: " : "Tutor: "}</strong>{activeTab === "received" ? request.student?.name : request.tutor?.user?.name}</p>
+                  </div>
 
-                  <p>
+                  <p className="min-w-0 truncate"><strong className="text-[#34483b]">Email:</strong> {activeTab === "received" ? request.student?.email : request.tutor?.user?.email || "Not provided"}</p>
+                  {activeTab === "received" && <p className="min-w-0 truncate"><strong className="text-[#34483b]">Student ID:</strong> {request.student?.studentId || "Not provided"}</p>}
+                  {activeTab === "received" && <p className="min-w-0 truncate"><strong className="text-[#34483b]">Department:</strong> {request.student?.department || "Not provided"}</p>}
+
+                  <p className="min-w-0">
                     <strong>Preferred date:</strong>{" "}
                     {formatDate(request.preferredDate)}
                   </p>
 
-                  <p>
+                  <p className="min-w-0">
                     <strong>Preferred time:</strong> {request.preferredTime}
                   </p>
 
-                  <p>
+                  <p className="min-w-0">
                     <strong>Duration:</strong> {request.durationMinutes} minutes
                   </p>
 
-                  <p>
+                  <p className="min-w-0">
                     <strong>Meeting format:</strong>{" "}
                     {request.meetingFormat === "ONLINE"
                       ? "Online"
                       : "In-person"}
                   </p>
 
-                  <p>
-                    <strong>Description:</strong> {request.description}
+                  <p className="sm:col-span-2">
+                    <strong className="text-[#34483b]">Description:</strong> <span className="text-[#858980]">{request.description}</span>
                   </p>
                 </div>
 
                 {/* Request Actions */}
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3 border-t border-[#e8e9e1] pt-4">
                   {activeTab === "received" &&
                     request.status === "PENDING" && (
                       <>
@@ -470,7 +475,7 @@ export default function MyRequestsPage() {
                 {activeTab === "sent" && request.status === "COMPLETED" && (
                   <div className="mt-6 rounded-xl border border-[#e5e5dc] bg-[#fafaf6] p-5">
                     <h3 className="font-semibold text-[#285d49]">
-                      Rate Your Tutoring Experience
+                      Rate Your Experience
                     </h3>
 
                     {requestRatings[request.id] && editingRating !== request.id ? (
@@ -600,7 +605,7 @@ export default function MyRequestsPage() {
                     )}
                   </div>
                 )}
-              </div>
+              </article>
             ))
           )}
         </div>

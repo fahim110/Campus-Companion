@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import PeerNavbar from "@/components/PeerNavbar";
+import UserAvatar from "@/components/UserAvatar";
 
 const initialRequest = {
   subject: "", course: "", description: "", preferredDate: "",
@@ -148,8 +149,8 @@ export default function TutorDetailsPage({ params }) {
           <div className="space-y-6">
             <div className="rounded-2xl border border-[#e5e5dc] bg-white p-7">
               <div className="flex items-start gap-5">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#e8eee6] text-2xl font-semibold text-[#285d49]">
-                  {initials}
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eee6] text-2xl font-semibold text-[#285d49]">
+                  <UserAvatar name={name} src={tutor.user?.avatarUrl} alt={`${name}'s profile`} className="h-full w-full text-2xl" />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-[#285d49]">{name}</h1>

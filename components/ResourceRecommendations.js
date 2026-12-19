@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 async function request(url, options = {}) {
@@ -14,7 +13,7 @@ function parseCourses(value) {
   return [...new Set(value.split(/[,\n]/).map((code) => code.trim().toUpperCase()).filter(Boolean))];
 }
 
-export default function ResourceRecommendations() {
+export default function ResourceRecommendations({ onSelectCourse }) {
   const [recommendations, setRecommendations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -94,7 +93,7 @@ export default function ResourceRecommendations() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="recommendations-heading" className="text-xl font-bold">Recommended for you</h2>
-          <p className="mt-1 text-sm text-slate-600">Suggestions based on your courses, interests and recent resource activity.</p>
+          <p className="mt-1 text-sm text-slate-600">Choose a suggested course to browse its resources.</p>
         </div>
         <button type="button" onClick={openPreferences} aria-expanded={editing} className="rounded-lg border border-emerald-800 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
           {editing ? "Close preferences" : "Edit preferences"}
@@ -127,15 +126,13 @@ export default function ResourceRecommendations() {
       {loading ? <p className="mt-4 text-sm text-slate-600">Loading recommendations…</p> : error ? (
         <p className="mt-4 text-sm text-red-700" role="alert">{error}</p>
       ) : recommendations.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-600">No suggestions yet. Shared resources from other students will appear here.</p>
+        <p className="mt-4 text-sm text-slate-600">No course suggestions yet. Try setting your preferences.</p>
       ) : (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {recommendations.map((resource) => (
-            <Link key={resource.id} href={`/resources/${resource.id}`} className="rounded-xl border border-slate-200 p-4 hover:border-emerald-700 hover:bg-emerald-50">
-              <p className="text-xs font-semibold text-emerald-800">{resource.course?.code || "General resource"} · {resource.type.replaceAll("_", " ")}</p>
-              <h3 className="mt-2 font-semibold text-slate-900">{resource.title}</h3>
-              <p className="mt-2 text-xs text-slate-600">{resource.reason}</p>
-            </Link>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {recommendations.map((course) => (
+            <button key={course.code} type="button" title={course.reason} onClick={() => onSelectCourse(course.code)} className="rounded-full border border-emerald-800/30 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-emerald-700">
+              {course.code}
+            </button>
           ))}
         </div>
       )}

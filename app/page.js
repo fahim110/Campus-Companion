@@ -430,7 +430,14 @@ if (result.user?.role === "ADMIN") {
               </form>
             </section>
             <div className="mb-6"><p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Discover</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Browse resources</h1><p className="mt-2 text-sm text-slate-600">Find study materials shared by students across your campus.</p></div>
-            {user.role === "STUDENT" ? <ResourceRecommendations /> : null}
+            {user.role === "STUDENT" ? <ResourceRecommendations onSelectCourse={(code) => {
+              setResourceQuery("");
+              setCourseCode(code);
+              setResourceType("");
+              setSort("newest");
+              loadResources({ keyword: "", courseCode: code, type: "", sort: "newest", page: 1 });
+              document.getElementById("resource-results")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }} /> : null}
             <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
               <aside className="rounded-2xl bg-white p-5 shadow-sm">
                 <h2 className="font-semibold">Filter resources</h2>
@@ -443,7 +450,7 @@ if (result.user?.role === "ADMIN") {
                   <button className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-50" type="button" onClick={() => { setResourceQuery(""); setCourseCode(""); setResourceType(""); setSort("newest"); loadResources({ keyword: "", courseCode: "", type: "", sort: "newest", page: 1 }); }}>Clear filters</button>
                 </form>
               </aside>
-              <section>
+              <section id="resource-results" className="scroll-mt-20">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap gap-2" role="group" aria-label="Quick resource type filters">
                     {[ ["", "All"], ["LECTURE_NOTE", "Lecture notes"], ["SLIDES", "Slides"], ["PAST_PAPER", "Past papers"] ].map(([type, label]) => <button key={label} onClick={() => { setResourceType(type); loadResources({ type, page: 1 }); }} className={`rounded-full px-4 py-2 text-sm font-semibold ${appliedFilters.type === type ? "bg-emerald-800 text-white" : "bg-white text-slate-700 hover:bg-emerald-50"}`}>{label}</button>)}

@@ -254,13 +254,6 @@ export default function OpportunityDiscovery() {
             </p>
           </div>
 
-          {/* My Saved Opportunities link */}
-          <Link
-            href="/opportunities/saved"
-            className="rounded-lg border px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
-          >
-            My Saved Opportunities
-          </Link>
         </div>
 
         {/* Search and filters */}

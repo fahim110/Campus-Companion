@@ -13,6 +13,9 @@ export default function Navbar() {
   const [checking, setChecking] = useState(true);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  const [notifications, setNotifications] = useState([]);
+  const [showNotifications, setShowNotifications] = useState(false);
+
   useEffect(() => {
     async function loadUser() {
       try {
@@ -38,6 +41,40 @@ export default function Navbar() {
     loadUser();
   }, [pathname]);
 
+  useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      return;
+    }
+
+    let active = true;
+
+    async function loadNotifications() {
+      try {
+        const response = await fetch("/api/reminders?status=SENT", {
+          cache: "no-store",
+        });
+
+        const result = await response.json();
+
+        if (active && response.ok && result.success) {
+          setNotifications(result.data || []);
+        }
+      } catch (error) {
+        console.error("Notification loading failed:", error);
+      }
+    }
+
+    loadNotifications();
+
+    const interval = setInterval(loadNotifications, 60000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [user]);
+
   async function handleLogout() {
     try {
       setLoggingOut(true);
@@ -53,6 +90,7 @@ export default function Navbar() {
       }
 
       setUser(null);
+      setNotifications([]);
       router.replace("/");
       router.refresh();
     } catch (error) {
@@ -65,6 +103,7 @@ export default function Navbar() {
     { label: "Browse", href: "/" },
     { label: "My Tasks", href: "/tasks" },
     { label: "Calendar", href: "/calendar" },
+    { label: "Portfolio", href: "/portfolio" },
   ];
 
   return (
@@ -106,6 +145,91 @@ export default function Navbar() {
         <div className="flex items-center gap-3">
           {user ? (
             <>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowNotifications(!showNotifications)
+                  }
+                  aria-label="Notifications"
+                  aria-expanded={showNotifications}
+                  className="relative rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-50"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                    <path d="M10 21h4" />
+                  </svg>
+
+                  {notifications.length > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-xs font-bold text-white">
+                      {notifications.length > 99
+                        ? "99+"
+                        : notifications.length}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className="absolute right-0 z-50 mt-2 w-80 max-w-[90vw] rounded-xl border border-slate-200 bg-white shadow-xl">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                      <h3 className="font-bold text-slate-800">
+                        Notifications
+                      </h3>
+                      <span className="text-xs text-slate-500">
+                        {notifications.length} sent
+                      </span>
+                    </div>
+
+                    <div className="max-h-80 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <p className="px-4 py-8 text-center text-sm text-slate-500">
+                          No notifications yet.
+                        </p>
+                      ) : (
+                        notifications.map((notification) => (
+                          <div
+                            key={notification.id}
+                            className="border-b border-slate-100 px-4 py-3 last:border-0"
+                          >
+                            <p className="text-sm text-slate-800">
+                              {notification.message}
+                            </p>
+
+                            <p className="mt-1 text-xs text-slate-500">
+                              {notification.sentAt
+                                ? new Date(
+                                    notification.sentAt
+                                  ).toLocaleString()
+                                : ""}
+                            </p>
+
+                            <Link
+                              href="/tasks"
+                              onClick={() =>
+                                setShowNotifications(false)
+                              }
+                              className="mt-2 inline-block text-xs font-semibold text-emerald-700 hover:underline"
+                            >
+                              View Tasks
+                            </Link>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="hidden text-right sm:block">
                 <p className="text-sm font-semibold">{user.name}</p>
                 <p className="text-xs text-slate-500">
@@ -122,10 +246,13 @@ export default function Navbar() {
               </button>
             </>
           ) : checking ? (
-            <span className="text-xs text-slate-500">Checking...</span>
+            <span className="text-xs text-slate-500">
+              Checking...
+            </span>
           ) : null}
         </div>
       </div>
     </header>
   );
 }
+

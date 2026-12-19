@@ -1,5 +1,6 @@
 
 "use client";
+import PeerNavbar from "@/components/PeerNavbar";
 
 import { useEffect, useState } from "react";
 
@@ -175,13 +176,12 @@ export default function TasksPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 text-slate-900 sm:px-8">
+    <>
+    <PeerNavbar />
+    <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-blue-600">
-              CAMPUS COMPANION
-            </p>
             <h1 className="mt-2 text-3xl font-bold">
               My Tasks
             </h1>
@@ -429,5 +429,6 @@ export default function TasksPage() {
         </section>
       </div>
     </main>
+    </>
   );
 }

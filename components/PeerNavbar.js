@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import LineIcon from "@/components/LineIcon";
 import UserAvatar from "@/components/UserAvatar";
+import NotificationsMenu from "@/components/NotificationsMenu";
 
 const DEFAULT_NAV_ITEMS = [
   { label: "Dashboard", href: "/" },
@@ -157,6 +158,7 @@ function PeerNavbarContent({
 
         {user ? (
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+            <NotificationsMenu />
             {user.role === "STUDENT" ? (
               <div className="relative" ref={accountMenuRef}>
                 <button type="button" aria-expanded={accountMenuOpen} aria-haspopup="menu" onClick={() => setAccountMenuOpen((open) => !open)} className={`flex min-w-0 items-center gap-2.5 rounded-full border px-2.5 py-1.5 text-sm transition ${accountMenuOpen ? "border-[#b7cbbd] bg-[#f1f6f1] shadow-sm" : "border-transparent hover:border-[#e5e5dc] hover:bg-[#f7f7f2]"}`}>

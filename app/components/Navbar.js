@@ -42,10 +42,7 @@ export default function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    if (!user) {
-      setNotifications([]);
-      return;
-    }
+    if (!user) return;
 
     let active = true;
 

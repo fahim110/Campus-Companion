@@ -12,6 +12,7 @@
   "dependencies": {
     "@prisma/client": "6.19.3",
     "leaflet": "^1.9.4",
+    "googleapis": "^191.0.0",
     "next": "16.5.0",
     "pdfjs-dist": "^6.5.438",
     "pptx-browser": "4.1.5",
@@ -29,5 +30,10 @@
     "eslint-config-next": "16.5.0",
     "prisma": "6.19.3",
     "tailwindcss": "4.3.3"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true
   }
 }

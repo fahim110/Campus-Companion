@@ -171,6 +171,11 @@ export async function POST(req) {
 
     You have received a new tutoring request from ${user.name}.
 
+    Student contact information:
+    Email: ${user.email}
+    Student ID: ${user.studentId || "Not provided"}
+    Department: ${user.department || "Not provided"}
+
     Course: ${request.course}
     Subject: ${request.subject}
     Description: ${request.description}
@@ -237,6 +242,9 @@ export async function GET(req) {
           select: {
             id: true,
             name: true,
+            email: true,
+            studentId: true,
+            department: true,
             avatarUrl: true,
           },
         },
@@ -247,7 +255,9 @@ export async function GET(req) {
               select: {
                 id: true,
                 name: true,
+                email: true,
                 avatarUrl: true,
+                department: true,
               },
             },
           },
@@ -258,7 +268,25 @@ export async function GET(req) {
       },
     });
 
-    return NextResponse.json(requests);
+    const requestsWithPhotoUrls = requests.map((item) => ({
+      ...item,
+      student: {
+        ...item.student,
+        avatarUrl: item.student.avatarUrl?.startsWith("/api/profile/photo")
+          ? `/api/profile/photo?userId=${item.student.id}&v=${encodeURIComponent(item.student.avatarUrl.split("v=")[1] || "")}`
+          : item.student.avatarUrl,
+      },
+      tutor: {
+        ...item.tutor,
+        user: {
+          ...item.tutor.user,
+          avatarUrl: item.tutor.user.avatarUrl?.startsWith("/api/profile/photo")
+            ? `/api/profile/photo?userId=${item.tutor.user.id}&v=${encodeURIComponent(item.tutor.user.avatarUrl.split("v=")[1] || "")}`
+            : item.tutor.user.avatarUrl,
+        },
+      },
+    }));
+    return NextResponse.json(requestsWithPhotoUrls);
   } catch (error) {
     console.error("Get tutoring requests error:", error);
 

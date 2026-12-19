@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import PeerNavbar from "@/components/PeerNavbar";
+import UserAvatar from "@/components/UserAvatar";
 
 const initialRequest = {
   subject: "", course: "", description: "", preferredDate: "",
@@ -20,6 +21,12 @@ export default function TutorDetailsPage({ params }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
+  const [ratings, setRatings] = useState([]);
+  const [ratingSummary, setRatingSummary] = useState({
+    averageRating: 0,
+    totalRatings: 0,
+  });
+  const [ratingsLoading, setRatingsLoading] = useState(true);
 
   // Load Tutor
   useEffect(() => {
@@ -39,6 +46,37 @@ export default function TutorDetailsPage({ params }) {
       }
     }
     loadTutor();
+  }, [params]);
+
+  // Load Tutor Ratings and Reviews
+  useEffect(() => {
+    async function loadRatings() {
+      try {
+        const { id } = await params;
+
+        const response = await fetch(`/api/tutors/${id}/ratings`, {
+          cache: "no-store",
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || "Unable to load tutor ratings.");
+        }
+
+        setRatings(data.ratings || []);
+        setRatingSummary(data.summary || {
+          averageRating: 0,
+          totalRatings: 0,
+        });
+      } catch (error) {
+        console.error("Loading tutor ratings failed:", error);
+      } finally {
+        setRatingsLoading(false);
+      }
+    }
+
+    loadRatings();
   }, [params]);
 
   // Update Request
@@ -111,8 +149,8 @@ export default function TutorDetailsPage({ params }) {
           <div className="space-y-6">
             <div className="rounded-2xl border border-[#e5e5dc] bg-white p-7">
               <div className="flex items-start gap-5">
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#e8eee6] text-2xl font-semibold text-[#285d49]">
-                  {initials}
+                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e8eee6] text-2xl font-semibold text-[#285d49]">
+                  <UserAvatar name={name} src={tutor.user?.avatarUrl} alt={`${name}'s profile`} className="h-full w-full text-2xl" />
                 </div>
                 <div>
                   <h1 className="text-2xl font-bold text-[#285d49]">{name}</h1>
@@ -173,6 +211,93 @@ export default function TutorDetailsPage({ params }) {
                   {tutor.offersInPerson && <span className="rounded-full bg-[#edf2ec] px-3 py-2 text-sm text-[#285d49]">In-person</span>}
                 </div>
               </div>
+            </div>
+            {/* Ratings & Reviews */}
+            <div className="rounded-2xl border border-[#e5e5dc] bg-white p-7">
+              <h2 className="text-lg font-semibold text-[#285d49]">
+                Ratings & Reviews
+              </h2>
+
+              {ratingsLoading ? (
+                <p className="mt-4 text-sm text-gray-500">
+                  Loading reviews...
+                </p>
+              ) : (
+                <>
+                  {/* Rating Summary */}
+                  <div className="mt-4 border-b border-[#eeeeea] pb-5">
+                    <div className="flex items-center gap-3">
+                      <span className="text-4xl font-bold text-[#285d49]">
+                        {Number(ratingSummary.averageRating).toFixed(1)}
+                      </span>
+
+                      <div>
+                        <div className="text-xl text-yellow-500">
+                          {"★".repeat(
+                            Math.round(ratingSummary.averageRating)
+                          )}
+                          {"☆".repeat(
+                            5 - Math.round(ratingSummary.averageRating)
+                          )}
+                        </div>
+
+                        <p className="text-sm text-gray-500">
+                          {ratingSummary.totalRatings}{" "}
+                          {ratingSummary.totalRatings === 1
+                            ? "review"
+                            : "reviews"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Individual Reviews */}
+                  {ratings.length === 0 ? (
+                    <p className="mt-5 text-sm text-gray-500">
+                      No reviews yet. Be the first student to review this tutor!
+                    </p>
+                  ) : (
+                    <div className="mt-5 space-y-5">
+                      {ratings.map((review) => (
+                        <div
+                          key={review.id}
+                          className="border-b border-[#eeeeea] pb-5 last:border-0 last:pb-0"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <h3 className="font-semibold text-[#303831]">
+                                {review.student?.name || "Student"}
+                              </h3>
+
+                              <div className="mt-1 text-yellow-500">
+                                {"★".repeat(review.rating)}
+                                {"☆".repeat(5 - review.rating)}
+                              </div>
+                            </div>
+
+                            <span className="text-xs text-gray-400">
+                              {new Date(review.createdAt).toLocaleDateString(
+                                "en-GB",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  year: "numeric",
+                                }
+                              )}
+                            </span>
+                          </div>
+
+                          {review.comment && (
+                            <p className="mt-3 whitespace-pre-line text-sm leading-6 text-gray-600">
+                              {review.comment}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
 

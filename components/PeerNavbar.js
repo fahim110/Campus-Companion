@@ -1,20 +1,14 @@
 
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import LineIcon from "@/components/LineIcon";
+import UserAvatar from "@/components/UserAvatar";
 
 const DEFAULT_NAV_ITEMS = [
-  { label: "Browse", href: "/" },
-  { label: "Discover Opportunities", href: "/" },
-  { label: "Saved Opportunities", href: "/" },
-  { label: "Upload", href: "/" },
-  { label: "My Resources", href: "/" },
-  { label: "Discussions", href: "/discussions" },
-  { label: "Find a tutor", href: "/tutoring" },
-  { label: "My requests", href: "/tutoring/requests" },
-  { label: "My tutor profile", href: "/tutoring/profile" },
+  { label: "Dashboard", href: "/" },
 ];
 
 // Navbar Content
@@ -22,14 +16,32 @@ function PeerNavbarContent({
   navItems = DEFAULT_NAV_ITEMS,
   user: providedUser,
   onLogout,
-  profileHref = "/tutoring/profile",
+  profileHref = null,
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const isControlled = providedUser !== undefined;
   const [sessionUser, setSessionUser] = useState(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+    function closeOnOutsideClick(event) {
+      if (!accountMenuRef.current?.contains(event.target)) setAccountMenuOpen(false);
+    }
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setAccountMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountMenuOpen]);
   const user = isControlled ? providedUser : sessionUser;
+  const initials = (user?.name || "Student").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
   // Check User Session
   useEffect(() => {
@@ -62,7 +74,6 @@ function PeerNavbarContent({
   async function handleLogout() {
     if (onLogout) {
       await onLogout();
-      setMenuOpen(false);
       return;
     }
 
@@ -77,15 +88,6 @@ function PeerNavbarContent({
       console.error("Logout failed:", error);
     }
   }
-
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((part) => part[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase()
-    : "U";
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#e5e5dc] bg-white">
@@ -155,44 +157,21 @@ function PeerNavbarContent({
 
         {user ? (
           <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((open) => !open)}
-                aria-expanded={menuOpen}
-                className="flex items-center gap-2 text-sm text-[#303831]"
-              >
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8eee6] text-xs font-semibold text-[#285d49]">
-                  {initials}
-                </span>
-                <span className="hidden max-w-36 truncate sm:block">
-                  {user.name}
-                </span>
-                <span className="text-xs">⌄</span>
-              </button>
-
-              {menuOpen ? (
-                <div className="absolute right-0 mt-3 w-48 rounded-xl border border-[#e5e5dc] bg-white p-2 shadow-lg">
-                  {profileHref ? (
-                    <Link
-                      href={profileHref}
-                      onClick={() => setMenuOpen(false)}
-                      className="block rounded-lg px-3 py-2 text-sm hover:bg-[#f3f3ea]"
-                    >
-                      My tutor profile
-                    </Link>
-                  ) : null}
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
-                  >
-                    Sign out
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            {user.role === "STUDENT" ? (
+              <div className="relative" ref={accountMenuRef}>
+                <button type="button" aria-expanded={accountMenuOpen} aria-haspopup="menu" onClick={() => setAccountMenuOpen((open) => !open)} className={`flex min-w-0 items-center gap-2.5 rounded-full border px-2.5 py-1.5 text-sm transition ${accountMenuOpen ? "border-[#b7cbbd] bg-[#f1f6f1] shadow-sm" : "border-transparent hover:border-[#e5e5dc] hover:bg-[#f7f7f2]"}`}>
+                  <UserAvatar name={user.name} src={user.avatarUrl} className="h-9 w-9 text-sm" imageClassName="border-2 border-white shadow-sm" />
+                  <span className="max-w-36 truncate font-semibold text-[#25382e]">{user.name}</span><svg aria-hidden="true" className={`h-4 w-4 text-[#718078] transition-transform ${accountMenuOpen ? "rotate-180" : ""}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.09 1.032l-4.25 4.5a.75.75 0 01-1.09 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
+                </button>
+                {accountMenuOpen && <div role="menu" className="absolute right-0 top-full z-50 mt-3 w-60 overflow-hidden rounded-2xl border border-[#e4e9e2] bg-white p-1.5 shadow-[0_14px_40px_-12px_rgba(26,47,34,0.28)]">
+                  <div className="flex items-center gap-3 rounded-xl bg-[#f4f7f2] px-3 py-3"><UserAvatar name={user.name} src={user.avatarUrl} className="h-10 w-10 text-sm" /><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#263a2f]">{user.name}</p><p className="truncate text-xs text-[#718078]">{user.email}</p></div></div>
+                  <div className="my-1.5 h-px bg-[#edf0eb]" />
+                  <Link role="menuitem" href={profileHref || "/profile"} onClick={() => setAccountMenuOpen(false)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#34483b] transition hover:bg-[#f3f6f1]"><LineIcon name="user" /><span>My profile</span></Link>
+                  <button role="menuitem" type="button" onClick={handleLogout} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-[#9b4141] transition hover:bg-[#fff3f1]"><LineIcon name="logout" /><span>Sign out</span></button>
+                </div>}
+              </div>
+            ) : <span className="hidden max-w-36 truncate text-sm text-[#303831] md:block">{user.name}</span>}
+            {user.role !== "STUDENT" && <button type="button" onClick={handleLogout} className="flex items-center gap-2 rounded-lg border border-[#e5e5dc] px-3 py-2 text-sm font-semibold text-[#285d49] hover:bg-[#f3f3ea]"><LineIcon name="logout" />Sign out</button>}
           </div>
         ) : null}
       </div>

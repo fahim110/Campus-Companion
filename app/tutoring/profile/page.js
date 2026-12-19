@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PeerNavbar from "@/components/PeerNavbar";
+import UserAvatar from "@/components/UserAvatar";
 
 const initialForm = {
   universityName: "", major: "", yearOfStudy: "", contactNumber: "",
@@ -42,6 +43,11 @@ export default function MyTutorProfilePage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [ratingSummary, setRatingSummary] = useState({
+    averageRating: 0,
+    totalRatings: 0,
+    totalSessions: 0,
+  });
 
   // Load Profile
   useEffect(() => {
@@ -62,6 +68,26 @@ export default function MyTutorProfilePage() {
         if (profileRes.ok) {
           setProfile(data);
           setForm({ ...initialForm, ...data, yearOfStudy: data.yearOfStudy || "" });
+
+          // Load tutor rating statistics
+          try {
+            const ratingsResponse = await fetch(
+              `/api/tutors/${data.id}/ratings`,
+              { cache: "no-store" }
+            );
+
+            if (ratingsResponse.ok) {
+              const ratingsData = await ratingsResponse.json();
+
+              setRatingSummary({
+                averageRating: ratingsData.summary?.averageRating || 0,
+                totalRatings: ratingsData.summary?.totalRatings || 0,
+                totalSessions: ratingsData.summary?.totalSessions || 0,
+              });
+            }
+          } catch (ratingError) {
+            console.error("Failed to load tutor ratings:", ratingError);
+          }
         }
       } catch (err) {
         setError(err.message);
@@ -284,8 +310,8 @@ export default function MyTutorProfilePage() {
                 {/* Live Preview */}
                 <div className="rounded-2xl border border-[#e5e5dc] bg-white p-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e9eee8] font-semibold text-[#285d49]">
-                      {name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e9eee8] font-semibold text-[#285d49]">
+                      <UserAvatar name={name} src={user?.avatarUrl} className="h-full w-full text-sm" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="truncate text-base font-bold">{name}</h3>
@@ -294,6 +320,41 @@ export default function MyTutorProfilePage() {
                       </p>
                       <span className="mt-1 inline-block rounded-full bg-[#e9f0e8] px-2 py-1 text-[9px] text-[#285d49]">New peer tutor</span>
                     </div>
+                  </div>
+
+                  {/* Tutor Rating & Sessions */}
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                    <div className="flex items-center gap-1.5">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="#C49A3A"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+                      </svg>
+
+                      <span className="font-semibold text-[#303831]">
+                        {ratingSummary.totalRatings > 0
+                          ? ratingSummary.averageRating.toFixed(1)
+                          : "New"}
+                      </span>
+                    </div>
+
+                    <span className="text-[#858980]">
+                      ({ratingSummary.totalRatings} reviews)
+                    </span>
+
+                    <span className="text-[#b0b4aa]">·</span>
+
+                    <span className="text-[#858980]">
+                      {ratingSummary.totalSessions} sessions
+                    </span>
                   </div>
 
                   <div className="mt-4 flex flex-wrap gap-2">

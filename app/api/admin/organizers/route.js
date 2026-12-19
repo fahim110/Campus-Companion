@@ -34,12 +34,31 @@ export async function GET(request) {
       },
     });
 
+    const rejectedLogs = await prisma.auditLog.findMany({
+  where: {
+    targetType: "ORGANIZER_PROFILE",
+    action: "REJECT_ORGANIZER",
+  },
+  select: {
+    targetId: true,
+  },
+});
+
+const rejectedIds = new Set(
+  rejectedLogs.map((log) => log.targetId)
+);
+
+const visibleOrganizers = organizers.filter(
+  (organizer) =>
+    organizer.isVerified || !rejectedIds.has(organizer.id)
+);
+
     return NextResponse.json(
       {
         success: true,
         message: "Organizer profiles retrieved successfully.",
         count: organizers.length,
-        organizers,
+        organizers: visibleOrganizers,
       },
       { status: 200 }
     );

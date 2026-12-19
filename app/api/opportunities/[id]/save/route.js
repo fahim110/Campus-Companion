@@ -103,7 +103,6 @@ export async function DELETE(request, { params }) {
       where: {
         userId: user.id,
         opportunityId,
-        status: "SAVED",
       },
     });
 

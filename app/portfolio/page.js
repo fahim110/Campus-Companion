@@ -1,5 +1,6 @@
 
 "use client";
+import PeerNavbar from "@/components/PeerNavbar";
 
 import { useEffect, useState } from "react";
 
@@ -171,15 +172,13 @@ export default function PortfolioPage() {
   const totalAchievements = achievements.length;
 
   return (
+    <>
+    <PeerNavbar />
     <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-7xl">
 
         {/* Page Header */}
         <div className="mb-8">
-          <p className="mb-2 text-sm font-bold uppercase tracking-wider text-emerald-700">
-            Student Growth
-          </p>
-
           <h1 className="text-3xl font-extrabold sm:text-4xl">
             My Achievement Portfolio
           </h1>
@@ -489,5 +488,6 @@ export default function PortfolioPage() {
 
       </div>
     </main>
+    </>
   );
 }

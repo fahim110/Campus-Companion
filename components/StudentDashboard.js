@@ -13,6 +13,9 @@ const linkIcons = {
   "Requests": "clipboard",
   "Tutor profile": "user",
   "Open discussions": "chat",
+  "Tasks": "clipboard",
+  "Calendar": "calendar",
+  "Portfolio": "portfolio",
 };
 
 const areas = [
@@ -28,6 +31,21 @@ const areas = [
     ],
   },
   {
+    title: "Tutoring",
+    description: "Find tutors, manage requests and maintain your tutor profile.",
+    links: [
+      ["Find a tutor", "/tutoring"],
+      ["Requests", "/tutoring/requests"],
+      ["Tutor profile", "/tutoring/profile"],
+      ["Open discussions", "/discussions"],
+    ],
+  },
+  {
+    title: "Planning and portfolio",
+    description: "Manage tasks, check your calendar and track achievements.",
+    links: [["Tasks", "/tasks"], ["Calendar", "/calendar"], ["Portfolio", "/portfolio"]],
+  },
+  {
     title: "Opportunities",
     description: "Explore campus opportunities and return to the ones you saved.",
     links: [
@@ -35,26 +53,11 @@ const areas = [
       ["Saved opportunities", "/?tab=saved-opportunities"],
     ],
   },
-  {
-    title: "Tutoring",
-    description: "Find tutors, manage requests and maintain your tutor profile.",
-    links: [
-      ["Find a tutor", "/tutoring"],
-      ["Requests", "/tutoring/requests"],
-      ["Tutor profile", "/tutoring/profile"],
-    ],
-  },
-  {
-    title: "Discussions",
-    description: "Visit the discussion board to read and respond to questions.",
-    links: [["Open discussions", "/discussions"]],
-  },
 ];
 
 export default function StudentDashboard({ user }) {
   return (
     <section className="mx-auto w-full max-w-5xl py-2 sm:py-5" aria-labelledby="dashboard-heading">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-800">Campus Companion</p>
       <h1 id="dashboard-heading" className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">Dashboard</h1>
       <p className="mt-2 text-slate-600">Welcome, {user.name}. Choose an area to continue.</p>
 

@@ -1,5 +1,6 @@
 
 "use client";
+import PeerNavbar from "@/components/PeerNavbar";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -374,23 +375,21 @@ export default function CalendarPage() {
 
   if (!currentDate) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50">
+      <><PeerNavbar /><main className="min-h-screen flex items-center justify-center bg-[#f4f2eb]">
         <p className="text-slate-500">Loading calendar...</p>
-      </main>
+      </main></>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-8">
+    <>
+    <PeerNavbar />
+    <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-7xl">
 
         {/* Header */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-blue-600">
-              Campus Companion
-            </p>
-
             <h1 className="mt-1 text-3xl font-bold text-slate-900">
               Academic & Opportunity Calendar
             </h1>
@@ -835,5 +834,6 @@ export default function CalendarPage() {
         </div>
       )}
     </main>
+    </>
   );
 }

@@ -57,6 +57,14 @@ export async function GET(req, { params }) {
       },
     });
 
+    // Count completed tutoring sessions
+    const totalSessions = await prisma.tutoringRequest.count({
+      where: {
+        tutorId,
+        status: "COMPLETED",
+      },
+    });
+
     // Calculate average rating
     const totalRatings = ratings.length;
 
@@ -78,6 +86,7 @@ export async function GET(req, { params }) {
       summary: {
         averageRating,
         totalRatings,
+        totalSessions,
       },
       ratings,
     });

@@ -231,8 +231,57 @@ export async function GET(req) {
       prisma.tutorProfile.count({ where }),
     ]);
 
+    // Get rating and completed session statistics
+    const tutorIds = tutors.map((tutor) => tutor.id);
+
+    const [ratingStats, sessionStats] = await Promise.all([
+      prisma.tutorRating.groupBy({
+        by: ["tutorId"],
+        where: {
+          tutorId: { in: tutorIds },
+        },
+        _avg: {
+          rating: true,
+        },
+        _count: {
+          id: true,
+        },
+      }),
+
+      prisma.tutoringRequest.groupBy({
+        by: ["tutorId"],
+        where: {
+          tutorId: { in: tutorIds },
+          status: "COMPLETED",
+        },
+        _count: {
+          id: true,
+        },
+      }),
+    ]);
+
+    // Map statistics to each tutor
+    const tutorsWithStats = tutors.map((tutor) => {
+      const rating = ratingStats.find(
+        (item) => item.tutorId === tutor.id
+      );
+
+      const sessions = sessionStats.find(
+        (item) => item.tutorId === tutor.id
+      );
+
+      return {
+        ...tutor,
+        averageRating: rating?._avg.rating
+          ? Number(rating._avg.rating.toFixed(1))
+          : 0,
+        totalReviews: rating?._count.id || 0,
+        totalSessions: sessions?._count.id || 0,
+      };
+    });
+
     return NextResponse.json({
-      tutors,
+      tutors: tutorsWithStats,
       pagination: {
         page,
         limit,

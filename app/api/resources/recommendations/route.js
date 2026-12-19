@@ -36,7 +36,15 @@ export async function GET(request) {
     const ranked = rankResourceRecommendations(resources, {
       courses: courses.map(({ courseId }) => ({ id: courseId })), interests: user.interests, views, bookmarks,
     });
-    return NextResponse.json({ recommendations: ranked.slice(0, 8).map(({ resource, reason }) => ({ ...resource, reason })) });
+    const seenCourses = new Set();
+    const recommendations = [];
+    for (const { resource, reason } of ranked) {
+      if (!resource.course || seenCourses.has(resource.courseId)) continue;
+      seenCourses.add(resource.courseId);
+      recommendations.push({ code: resource.course.code, reason });
+      if (recommendations.length === 8) break;
+    }
+    return NextResponse.json({ recommendations });
   } catch {
     return NextResponse.json({ error: "Could not load recommendations." }, { status: 500 });
   }

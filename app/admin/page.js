@@ -103,12 +103,9 @@ export default function AdminDashboard() {
     }
   }
 
-  // Hide rejected organizers whose accounts have been deactivated.
-  const unverifiedOrganizers = organizers.filter(
-    (organizer) =>
-      !organizer.isVerified &&
-      organizer.user?.isActive !== false
-  );
+const unverifiedOrganizers = organizers.filter(
+  (organizer) => !organizer.isVerified
+);
 
   const verifiedOrganizers = organizers.filter(
     (organizer) => organizer.isVerified

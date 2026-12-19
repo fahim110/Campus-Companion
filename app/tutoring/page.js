@@ -42,6 +42,41 @@ function TutorCard({ tutor }) {
         </div>
       </div>
 
+      {/* Tutor Rating & Sessions */}
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex items-center gap-1.5">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#C49A3A"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3z" />
+          </svg>
+
+          <span className="font-semibold text-[#303831]">
+            {tutor.totalReviews > 0
+              ? tutor.averageRating.toFixed(1)
+              : "New"}
+          </span>
+        </div>
+
+        <span className="text-[#858980]">
+          ({tutor.totalReviews} reviews)
+        </span>
+
+        <span className="text-[#b0b4aa]">·</span>
+
+        <span className="text-[#858980]">
+          {tutor.totalSessions} sessions
+        </span>
+      </div>
+
       {/* Tutor Subjects */}
       <div className="mt-5 flex flex-wrap gap-2">
         {subjects.slice(0, 4).map((subject) => (

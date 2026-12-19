@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PeerNavbar from "@/components/PeerNavbar";
+import UserAvatar from "@/components/UserAvatar";
 
 const initialForm = {
   universityName: "", major: "", yearOfStudy: "", contactNumber: "",
@@ -309,8 +310,8 @@ export default function MyTutorProfilePage() {
                 {/* Live Preview */}
                 <div className="rounded-2xl border border-[#e5e5dc] bg-white p-5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e9eee8] font-semibold text-[#285d49]">
-                      {name.split(" ").map((part) => part[0]).slice(0, 2).join("").toUpperCase()}
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#e9eee8] font-semibold text-[#285d49]">
+                      <UserAvatar name={name} src={user?.avatarUrl} className="h-full w-full text-sm" />
                     </div>
                     <div className="min-w-0">
                       <h3 className="truncate text-base font-bold">{name}</h3>

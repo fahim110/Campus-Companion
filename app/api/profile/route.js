@@ -2,6 +2,37 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+// Store profile images privately on the application filesystem.
+export async function POST(request) {
+  try {
+    const { user, error } = await requireAuth(request);
+    if (error) return error;
+    const form = await request.formData();
+    const file = form.get("image");
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return NextResponse.json({ success: false, message: "Choose an image to upload." }, { status: 400 });
+    }
+    if (!file.type?.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+      return NextResponse.json({ success: false, message: "Use an image file up to 5 MB." }, { status: 400 });
+    }
+    const extensions = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+    const extension = extensions[file.type];
+    if (!extension) return NextResponse.json({ success: false, message: "Use JPG, PNG, WEBP, or GIF." }, { status: 400 });
+    const filename = `user-${user.id}.${extension}`;
+    const directory = path.join(process.cwd(), "uploads", "profiles");
+    await mkdir(directory, { recursive: true });
+    await writeFile(path.join(directory, filename), Buffer.from(await file.arrayBuffer()));
+    const avatarUrl = `/api/profile/photo?userId=${user.id}&v=${Date.now()}`;
+    const profile = await prisma.user.update({ where: { id: user.id }, data: { avatarUrl }, select: { id: true, avatarUrl: true } });
+    return NextResponse.json({ success: true, avatarUrl: profile.avatarUrl });
+  } catch (uploadError) {
+    console.error("Profile photo upload error:", uploadError);
+    return NextResponse.json({ success: false, message: "Unable to upload photo." }, { status: 500 });
+  }
+}
 
 // GET: Retrieve the authenticated user's profile
 export async function GET(request) {
@@ -35,10 +66,17 @@ export async function GET(request) {
       );
     }
 
+    const profileWithPhotoUrl = {
+      ...profile,
+      avatarUrl: profile.avatarUrl?.startsWith("/api/profile/photo")
+        ? `/api/profile/photo?userId=${profile.id}&v=${encodeURIComponent(profile.avatarUrl.split("v=")[1] || "")}`
+        : profile.avatarUrl,
+    };
+
     return NextResponse.json(
       {
         success: true,
-        profile,
+        profile: profileWithPhotoUrl,
       },
       { status: 200 }
     );
@@ -74,6 +112,7 @@ export async function PATCH(request) {
 
     const allowedFields = [
       "name",
+      "studentId",
       "department",
       "bio",
       "interests",
@@ -111,6 +150,21 @@ export async function PATCH(request) {
       }
 
       data.name = body.name.trim();
+    }
+
+    // Validate student ID. This field is optional, but unique when supplied.
+    if (Object.hasOwn(body, "studentId")) {
+      if (
+        body.studentId !== null &&
+        (typeof body.studentId !== "string" || body.studentId.trim().length > 50)
+      ) {
+        return NextResponse.json(
+          { success: false, message: "Student ID must not exceed 50 characters." },
+          { status: 400 }
+        );
+      }
+
+      data.studentId = body.studentId?.trim() || null;
     }
 
     // Validate department
@@ -207,11 +261,18 @@ export async function PATCH(request) {
       },
     });
 
+    const profileWithPhotoUrl = {
+      ...updatedProfile,
+      avatarUrl: updatedProfile.avatarUrl?.startsWith("/api/profile/photo")
+        ? `/api/profile/photo?userId=${updatedProfile.id}&v=${encodeURIComponent(updatedProfile.avatarUrl.split("v=")[1] || "")}`
+        : updatedProfile.avatarUrl,
+    };
+
     return NextResponse.json(
       {
         success: true,
         message: "Profile updated successfully.",
-        profile: updatedProfile,
+        profile: profileWithPhotoUrl,
       },
       { status: 200 }
     );

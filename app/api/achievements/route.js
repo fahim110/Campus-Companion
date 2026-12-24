@@ -11,6 +11,7 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const category = searchParams.get("category");
+    const visibility = searchParams.get("visibility");
 
     const where = {
       userId: user.id,
@@ -20,6 +21,10 @@ export async function GET(request) {
       ["ACADEMIC", "EXTRACURRICULAR", "PROFESSIONAL"].includes(category)
     ) {
       where.category = category;
+    }
+
+    if (["PUBLIC", "PRIVATE"].includes(visibility)) {
+      where.visibility = visibility;
     }
 
     const achievements = await prisma.achievement.findMany({
@@ -55,6 +60,7 @@ export async function POST(request) {
     const {
       title,
       category,
+      visibility = "PRIVATE",
       description,
       achievedOn,
       evidenceUrl,
@@ -76,6 +82,13 @@ export async function POST(request) {
       );
     }
 
+    if (!["PUBLIC", "PRIVATE"].includes(visibility)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid achievement visibility." },
+        { status: 400 }
+      );
+    }
+
     if (!achievedOn || isNaN(Date.parse(achievedOn))) {
       return NextResponse.json(
         { success: false, message: "A valid achievement date is required." },
@@ -85,7 +98,11 @@ export async function POST(request) {
 
     let parsedEvidenceUrl = null;
 
-    if (evidenceUrl !== undefined && evidenceUrl !== null && evidenceUrl !== "") {
+    if (
+      evidenceUrl !== undefined &&
+      evidenceUrl !== null &&
+      evidenceUrl !== ""
+    ) {
       if (typeof evidenceUrl !== "string" || evidenceUrl.length > 500) {
         return NextResponse.json(
           { success: false, message: "Invalid evidence URL." },
@@ -103,7 +120,11 @@ export async function POST(request) {
         parsedEvidenceUrl = evidenceUrl;
       } catch {
         return NextResponse.json(
-          { success: false, message: "Please provide a valid HTTP or HTTPS evidence URL." },
+          {
+            success: false,
+            message:
+              "Please provide a valid HTTP or HTTPS evidence URL.",
+          },
           { status: 400 }
         );
       }
@@ -114,8 +135,11 @@ export async function POST(request) {
         userId: user.id,
         title: title.trim(),
         category,
+        visibility,
         description:
-          typeof description === "string" ? description.trim() || null : null,
+          typeof description === "string"
+            ? description.trim() || null
+            : null,
         achievedOn: new Date(achievedOn),
         evidenceUrl: parsedEvidenceUrl,
       },
@@ -138,3 +162,4 @@ export async function POST(request) {
     );
   }
 }
+

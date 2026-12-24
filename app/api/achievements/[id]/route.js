@@ -38,6 +38,7 @@ export async function PATCH(request, { params }) {
     const {
       title,
       category,
+      visibility,
       description,
       achievedOn,
       evidenceUrl,
@@ -67,6 +68,17 @@ export async function PATCH(request, { params }) {
       }
 
       updateData.category = category;
+    }
+
+    if (visibility !== undefined) {
+      if (!["PUBLIC", "PRIVATE"].includes(visibility)) {
+        return NextResponse.json(
+          { success: false, message: "Invalid achievement visibility." },
+          { status: 400 }
+        );
+      }
+
+      updateData.visibility = visibility;
     }
 
     if (description !== undefined) {
@@ -113,7 +125,11 @@ export async function PATCH(request, { params }) {
           updateData.evidenceUrl = evidenceUrl;
         } catch {
           return NextResponse.json(
-            { success: false, message: "Please provide a valid HTTP or HTTPS evidence URL." },
+            {
+              success: false,
+              message:
+                "Please provide a valid HTTP or HTTPS evidence URL.",
+            },
             { status: 400 }
           );
         }
@@ -195,3 +211,4 @@ export async function DELETE(request, { params }) {
     );
   }
 }
+

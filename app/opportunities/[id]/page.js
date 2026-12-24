@@ -2,7 +2,7 @@
 
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 
 import PeerNavbar from "@/components/PeerNavbar";
@@ -18,6 +18,7 @@ function OpportunityDetailsContent() {
   const [loading, setLoading] = useState(true);
   const [checkingSession, setCheckingSession] = useState(true);
   const [error, setError] = useState("");
+  const hasLoadedOpportunity = useRef(false);
 
   // Check the current session
   useEffect(() => {
@@ -57,7 +58,9 @@ function OpportunityDetailsContent() {
 
   // Load opportunity details
   useEffect(() => {
-    if (!id) return;
+    if (!id || hasLoadedOpportunity.current) return;
+
+    hasLoadedOpportunity.current = true;
 
     async function loadOpportunity() {
       try {

@@ -1,6 +1,3 @@
-
-
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -253,6 +250,15 @@ export default function OrganizerDashboard() {
     saves: 0,
     registrationClicks: 0,
   };
+
+  const maxEngagement = Math.max(
+  ...((analytics?.opportunities || []).flatMap((item) => [
+    item.views,
+    item.saves,
+    item.registrationClicks,
+  ])),
+  1
+);
 
   const metricCards = [
     {
@@ -626,12 +632,7 @@ export default function OrganizerDashboard() {
                   ) : (
                     <div className="space-y-4">
                       {analytics.opportunities.map((item) => {
-                        const maxEngagement = Math.max(
-                          item.views,
-                          item.saves,
-                          item.registrationClicks,
-                          1
-                        );
+
 
                         const metrics = [
                           { label: "Views", value: item.views },
@@ -678,11 +679,9 @@ export default function OrganizerDashboard() {
                                   <div className="h-3 overflow-hidden rounded-full bg-slate-100">
                                     <div
                                       className="h-full rounded-full bg-emerald-700 transition-all"
-                                      style={{
-                                        width: `${
-                                          (metric.value / maxEngagement) * 100
-                                        }%`,
-                                      }}
+                                        style={{
+                                          width: `${(metric.value / maxEngagement) * 100}%`,
+                                        }}
                                     />
                                   </div>
                                 </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import PeerNavbar from "@/components/PeerNavbar";
 import UserAvatar from "@/components/UserAvatar";
+import { uploadPresigned as uploadToBlob } from "@vercel/blob/client";
 
 const fields = [
   ["name", "Full name", "text"],
@@ -51,11 +52,26 @@ export default function StudentProfilePage() {
   async function uploadPhoto(event) {
     const image = event.target.files?.[0];
     if (!image) return;
-    const upload = new FormData(); upload.set("image", image);
     setMessage(""); setError(false);
     try {
-      const response = await fetch("/api/profile", { method: "POST", body: upload });
-      const data = await response.json();
+      let response;
+      if (process.env.NODE_ENV === "development") {
+        const upload = new FormData(); upload.set("image", image);
+        response = await fetch("/api/profile", { method: "POST", body: upload });
+      } else {
+        if (!profile?.id) throw new Error("Your profile is still loading. Try again in a moment.");
+        const blob = await uploadToBlob(`profiles/${profile.id}/${image.name}`, image, {
+          access: "private",
+          handleUploadUrl: "/api/uploads",
+          clientPayload: JSON.stringify({ purpose: "profile", userId: profile.id }),
+        });
+        response = await fetch("/api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ blobUrl: blob.url }),
+        });
+      }
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Unable to upload photo.");
       setForm((current) => ({ ...current, avatarUrl: data.avatarUrl }));
       setProfile((current) => ({ ...current, avatarUrl: data.avatarUrl }));

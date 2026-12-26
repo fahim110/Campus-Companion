@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { removeResourceFile } from "@/lib/resource-files";
 import { RESOURCE_TYPES } from "@/lib/resource-constants";
+import { isPrivateBlobUrl } from "@/lib/blob-files";
 
 const resourceRelations = {
   course: { select: { id: true, code: true, name: true } },
@@ -15,7 +16,7 @@ function resourceResponse(resource) {
     title: resource.title,
     description: resource.description,
     type: resource.type,
-    fileUrl: resource.fileUrl,
+    fileUrl: isPrivateBlobUrl(resource.fileUrl) ? `/api/resources/${resource.id}/download` : resource.fileUrl,
     fileName: resource.fileName,
     fileSize: resource.fileSize,
     mimeType: resource.mimeType,
@@ -134,7 +135,7 @@ export async function DELETE(request, { params }) {
 
   try {
     await prisma.resource.delete({ where: { id } });
-    await removeResourceFile(id);
+    await removeResourceFile(id, resource.fileUrl);
     return NextResponse.json({ message: "Resource deleted." });
   } catch {
     return NextResponse.json({ error: "The resource could not be deleted." }, { status: 500 });

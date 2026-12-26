@@ -3,13 +3,47 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import LineIcon from "@/components/LineIcon";
 import UserAvatar from "@/components/UserAvatar";
 import NotificationsMenu from "@/components/NotificationsMenu";
 
 const DEFAULT_NAV_ITEMS = [
   { label: "Dashboard", href: "/" },
+  {
+    label: "Academic resources",
+    children: [
+      { label: "Browse resources", href: "/?tab=browse" },
+      { label: "Upload a resource", href: "/?tab=upload" },
+      { label: "Uploads", href: "/?tab=my-resources&view=uploads" },
+      { label: "Saved resources", href: "/?tab=my-resources&view=bookmarks" },
+      { label: "Saved books", href: "/?tab=my-resources&view=saved" },
+    ],
+  },
+  {
+    label: "Tutoring",
+    children: [
+      { label: "Find a tutor", href: "/tutoring" },
+      { label: "Requests", href: "/tutoring/requests" },
+      { label: "Tutor profile", href: "/tutoring/profile" },
+      { label: "Open discussions", href: "/discussions" },
+    ],
+  },
+  {
+    label: "Planning and portfolio",
+    children: [
+      { label: "Tasks", href: "/tasks" },
+      { label: "Calendar", href: "/calendar" },
+      { label: "Portfolio", href: "/portfolio" },
+    ],
+  },
+  {
+    label: "Opportunities",
+    children: [
+      { label: "Discover opportunities", href: "/?tab=opportunities" },
+      { label: "Saved opportunities", href: "/?tab=saved-opportunities" },
+    ],
+  },
 ];
 
 // Navbar Content
@@ -20,10 +54,12 @@ function PeerNavbarContent({
   profileHref = null,
 }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const isControlled = providedUser !== undefined;
   const [sessionUser, setSessionUser] = useState(null);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [openNavMenu, setOpenNavMenu] = useState(null);
   const accountMenuRef = useRef(null);
 
   useEffect(() => {
@@ -41,6 +77,21 @@ function PeerNavbarContent({
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [accountMenuOpen]);
+  useEffect(() => {
+    if (!openNavMenu) return undefined;
+    function closeOnOutsideClick(event) {
+      if (!event.target.closest("[data-nav-dropdown]")) setOpenNavMenu(null);
+    }
+    function closeOnEscape(event) {
+      if (event.key === "Escape") setOpenNavMenu(null);
+    }
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openNavMenu]);
   const user = isControlled ? providedUser : sessionUser;
   const initials = (user?.name || "Student").trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 
@@ -109,10 +160,18 @@ function PeerNavbarContent({
               className="flex min-w-0 flex-wrap items-center gap-1 sm:gap-2"
             >
               {navItems.map((item) => {
+                const hasChildren = Array.isArray(item.children);
+                const isDashboardLink = item.label === "Dashboard" && item.href === "/";
                 const isRouteActive = item.href
                   ? pathname === item.href ||
                     (item.href !== "/" && pathname.startsWith(`${item.href}/`))
                   : false;
+                const childActive = hasChildren && item.children.some((child) => {
+                  const childUrl = new URL(child.href, "http://local.invalid");
+                  return pathname === childUrl.pathname &&
+                    (childUrl.searchParams.get("tab") === null || childUrl.searchParams.get("tab") === searchParams.get("tab")) &&
+                    (childUrl.searchParams.get("view") === null || childUrl.searchParams.get("view") === searchParams.get("view"));
+                });
 
                 const hasMoreSpecificMatch = navItems.some(
                   (otherItem) =>
@@ -125,13 +184,30 @@ function PeerNavbarContent({
                 );
 
                 const active =
-                  item.active ?? (isRouteActive && !hasMoreSpecificMatch);
+                  item.active ??
+                  (isDashboardLink
+                    ? isRouteActive && !searchParams.get("tab")
+                    : childActive || (isRouteActive && !hasMoreSpecificMatch));
 
                 const className = `flex min-h-[48px] items-center border-b-2 px-2 text-xs sm:px-3 sm:text-sm ${
                   active
                     ? "border-[#285d49] font-semibold text-[#285d49]"
                     : "border-transparent text-[#65716b] hover:text-[#285d49]"
                 }`;
+
+                if (hasChildren) {
+                  return (
+                    <div key={item.label} data-nav-dropdown className="relative">
+                      <button type="button" aria-haspopup="menu" aria-expanded={openNavMenu === item.label} onClick={() => setOpenNavMenu((current) => current === item.label ? null : item.label)} className={`${className} gap-1`}>
+                        {item.label}
+                        <svg aria-hidden="true" className={`h-3.5 w-3.5 transition-transform ${openNavMenu === item.label ? "rotate-180" : ""}`} viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.09 1.032l-4.25 4.5a.75.75 0 01-1.09 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" /></svg>
+                      </button>
+                      {openNavMenu === item.label && <div role="menu" className="absolute left-0 top-full z-50 mt-1 w-56 rounded-xl border border-[#e5e5dc] bg-white p-1.5 shadow-lg">
+                        {item.children.map((child) => <Link key={child.href} role="menuitem" href={child.href} onClick={() => setOpenNavMenu(null)} className="block rounded-lg px-3 py-2.5 text-sm text-[#34483b] hover:bg-[#f3f6f1] hover:text-[#285d49]">{child.label}</Link>)}
+                      </div>}
+                    </div>
+                  );
+                }
 
                 return item.onClick ? (
                   <button

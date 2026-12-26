@@ -69,7 +69,7 @@ function HomeContent() {
   }
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [authMode, setAuthMode] = useState("login");
+  const [authMode, setAuthMode] = useState("landing");
   const [authBusy, setAuthBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -407,12 +407,24 @@ if (result.user?.role === "ADMIN") {
 
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <PeerNavbar user={user} onLogout={handleLogout} />
+      {checkingSession || user ? <PeerNavbar user={user} onLogout={handleLogout} /> : null}
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}
 
-        {checkingSession ? <section className="rounded-2xl bg-white p-6 shadow-sm">Checking your sign-in…</section> : !user ? (
+        {checkingSession ? <section className="rounded-2xl bg-white p-6 shadow-sm">Checking your sign-in…</section> : !user && authMode === "landing" ? (
+          <>
+            <header className="mb-8 flex items-center justify-between rounded-2xl bg-white px-5 py-4 shadow-sm">
+              <Link href="/" className="text-xl font-extrabold text-emerald-900">Campus Companion</Link>
+              <button type="button" onClick={() => setAuthMode("login")} className="rounded-lg border border-emerald-800 px-4 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50">Log in</button>
+            </header>
+            <section className="grid items-center gap-8 rounded-3xl bg-white p-7 shadow-sm sm:p-10 lg:grid-cols-2 lg:p-14">
+              <div><p className="text-sm font-bold uppercase tracking-widest text-emerald-800">Your campus community</p><h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">Learn. Connect.<br /><span className="text-emerald-800">Achieve more.</span></h1><p className="mt-5 max-w-lg text-lg leading-relaxed text-slate-600">Share knowledge, find academic support, and discover opportunities with your campus community.</p><button type="button" onClick={() => setAuthMode("register")} className={`${buttonClass} mt-7 px-5 py-3`}>Join the community →</button></div>
+              <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-50 via-[#f4f2eb] to-emerald-100 p-6 text-center"><img src="/campus-learning-illustration.png" alt="Campus learning with books, a graduation cap, and a laptop" className="h-52 w-full object-contain" /><p className="mt-2 text-xl font-bold text-emerald-950">A better campus, built together.</p></div>
+            </section>
+            <section className="mx-auto mt-14 max-w-6xl" aria-labelledby="how-it-works"><p className="text-sm font-bold uppercase tracking-widest text-emerald-800">Made for campus life</p><h2 id="how-it-works" className="mt-2 text-2xl font-bold">Everything you need to learn and take part</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">Campus Companion brings academic support and campus activities into one place, so you can spend less time searching and more time moving forward.</p><div className="mt-10 space-y-12">{[["Academic resources", "Find the material you need for your courses. Browse notes, slides, past papers, and study guides shared by students. Preview files before downloading, bookmark useful resources to revisit later, and leave a rating to help classmates discover helpful materials.", "Search by course · Preview before download · Save and review"], ["Tutoring and discussions", "Learning is easier with support. Search for peer tutors by course or subject, send and manage tutoring requests, and ask questions in open discussions where other students can respond.", "Find tutors · Manage requests · Ask and answer questions"], ["Tasks and calendar", "Keep your semester organized in one personal space. Add deadlines and events, check what is coming up, and track tasks from pending to complete so important work stays visible.", "Track deadlines · Review your schedule · See your progress"], ["Opportunities", "Explore campus contests, scholarships, and events. Read the details, keep opportunities you are interested in, and use their dates to plan your next step.", "Explore listings · Save opportunities · Keep dates in view"]].map(([title, description, tags], index) => <article key={title} className="grid items-center gap-6 md:min-h-64 md:grid-cols-2 md:gap-12"><div className={`flex justify-center ${index % 2 ? "md:order-2" : ""}`}><div className="h-56 w-full max-w-sm rounded-3xl bg-white/50 bg-[url(/education-feature-icons.png)] bg-no-repeat" style={{ backgroundSize: "200% 200%", backgroundPosition: ["left top", "right top", "left bottom", "right bottom"][index] }} role="img" aria-label={`${title} illustration`} /></div><div className="py-5"><h3 className="text-2xl font-bold">{title}</h3><p className="mt-3 max-w-xl text-sm leading-7 text-slate-600">{description}</p><p className="mt-5 text-xs font-semibold leading-6 text-emerald-900">{tags}</p></div></article>)}</div></section>
+          </>
+        ) : !user ? (
           <section className="mx-auto max-w-lg rounded-2xl bg-white p-6 shadow-sm">
             <h1 className="text-xl font-semibold">{authMode === "login" ? "Sign in to Campus Companion" : "Create a student account"}</h1>
             <p className="mt-2 text-sm text-slate-600">Sign in to browse, upload, and manage academic resources.</p>
@@ -423,6 +435,7 @@ if (result.user?.role === "ADMIN") {
               <button className={buttonClass} disabled={authBusy} type="submit">{authBusy ? "Please wait…" : authMode === "login" ? "Sign in" : "Create account"}</button>
             </form>
             <button className="mt-4 text-sm text-emerald-800 underline" onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}>{authMode === "login" ? "Need an STUDENT account? Register" : "Already have an account? Sign in"}</button>
+            <button className="mt-4 block text-sm text-slate-600 underline" onClick={() => setAuthMode("landing")}>Back to home</button>
 {authMode === "login" && (
   <p className="mt-4 text-sm text-slate-600">
     <Link

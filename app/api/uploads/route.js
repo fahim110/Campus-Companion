@@ -39,7 +39,7 @@ export async function POST(request) {
         const isProfilePhoto = purpose === "profile";
         if (!isProfilePhoto && purpose !== "resource") throw new Error("Choose a valid upload type.");
 
-        const expectedPrefix = `${purpose}/${user.id}/`;
+        const expectedPrefix = `${isProfilePhoto ? "profiles" : "resources"}/${user.id}/`;
         if (!pathname.startsWith(expectedPrefix)) throw new Error("Invalid upload location.");
 
         const fileName = pathname.slice(expectedPrefix.length).split("/").pop() || "";

@@ -4,12 +4,37 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { deletePrivateBlob, inspectPrivateBlob } from "@/lib/blob-files";
 
-// Store profile images privately on the application filesystem.
+// Keep the filesystem path for local development; production uses private Blob uploads.
 export async function POST(request) {
   try {
     const { user, error } = await requireAuth(request);
     if (error) return error;
+
+    if (request.headers.get("content-type")?.includes("application/json")) {
+      const body = await request.json();
+      const blobUrl = typeof body.blobUrl === "string" ? body.blobUrl : "";
+      if (!blobUrl) return NextResponse.json({ success: false, message: "Choose an image to upload." }, { status: 400 });
+
+      const blob = await inspectPrivateBlob(blobUrl, `profiles/${user.id}/`);
+      if (blob.size > 5 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp", "image/gif"].includes(blob.contentType)) {
+        await deletePrivateBlob(blobUrl).catch(() => {});
+        return NextResponse.json({ success: false, message: "Use a JPG, PNG, WEBP, or GIF image up to 5 MB." }, { status: 400 });
+      }
+
+      const oldAvatarUrl = user.avatarUrl;
+      const avatarUrl = `/api/profile/photo?userId=${user.id}&blob=${encodeURIComponent(blobUrl)}&v=${Date.now()}`;
+      const profile = await prisma.user.update({ where: { id: user.id }, data: { avatarUrl }, select: { id: true, avatarUrl: true } });
+      if (oldAvatarUrl?.startsWith("/api/profile/photo")) {
+        try {
+          const oldBlobUrl = new URL(oldAvatarUrl, request.url).searchParams.get("blob");
+          if (oldBlobUrl && oldBlobUrl !== blobUrl) await deletePrivateBlob(oldBlobUrl);
+        } catch {}
+      }
+      return NextResponse.json({ success: true, avatarUrl: profile.avatarUrl });
+    }
+
     const form = await request.formData();
     const file = form.get("image");
     if (!file || typeof file.arrayBuffer !== "function") {

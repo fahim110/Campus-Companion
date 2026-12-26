@@ -1,10 +1,10 @@
 -- AlterTable
-ALTER TABLE `tutoringrequest` ADD COLUMN `durationMinutes` INTEGER NULL,
+ALTER TABLE `TutoringRequest` ADD COLUMN `durationMinutes` INTEGER NULL,
     ADD COLUMN `meetingFormat` ENUM('ONLINE', 'IN_PERSON') NULL,
     ADD COLUMN `preferredDate` DATETIME(3) NULL;
 
 -- AlterTable
-ALTER TABLE `tutorprofile` ADD COLUMN `contactNumber` VARCHAR(30) NULL,
+ALTER TABLE `TutorProfile` ADD COLUMN `contactNumber` VARCHAR(30) NULL,
     ADD COLUMN `emailNotifications` BOOLEAN NOT NULL DEFAULT true,
     ADD COLUMN `introduction` TEXT NULL,
     ADD COLUMN `languages` TEXT NULL,

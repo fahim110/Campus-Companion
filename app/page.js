@@ -10,6 +10,7 @@ import StudentDashboard from "@/components/StudentDashboard";
 import OpportunityDiscovery from "@/components/OpportunityDiscovery";
 import SavedOpportunities from "@/components/SavedOpportunities";
 import ResourceRecommendations from "@/components/ResourceRecommendations";
+import { uploadPresigned as uploadToBlob } from "@vercel/blob/client";
 import { ALLOWED_FILE_EXTENSIONS, MAX_FILE_SIZE } from "@/lib/resource-constants";
 
 const RESOURCES_PER_PAGE = 12;
@@ -289,7 +290,29 @@ if (result.user?.role === "ADMIN") {
     const form = new FormData(formElement);
 
     try {
-      await apiRequest("/api/resources", { method: "POST", body: form });
+      const file = form.get("file");
+      if (process.env.NODE_ENV === "development") {
+        await apiRequest("/api/resources", { method: "POST", body: form });
+      } else {
+        if (!(file instanceof File) || !user?.id) throw new Error("Choose a file to upload.");
+        const blob = await uploadToBlob(`resources/${user.id}/${file.name}`, file, {
+          access: "private",
+          handleUploadUrl: "/api/uploads",
+          clientPayload: JSON.stringify({ purpose: "resource", userId: user.id }),
+        });
+        await apiRequest("/api/resources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            blobUrl: blob.url,
+            fileName: file.name,
+            title: form.get("title"),
+            courseCode: form.get("courseCode"),
+            type: form.get("type"),
+            description: form.get("description"),
+          }),
+        });
+      }
       formElement.reset();
       setNotice("Resource uploaded.");
       setNoticeIsError(false);
@@ -384,7 +407,7 @@ if (result.user?.role === "ADMIN") {
 
   return (
     <main className="min-h-screen bg-[#f4f2eb] text-slate-900">
-      <PeerNavbar navItems={[{ label: "Dashboard", href: "/", active: activeTab === "dashboard" }]} user={user} onLogout={handleLogout} />
+      <PeerNavbar user={user} onLogout={handleLogout} />
 
       <div className="mx-auto w-full px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
         {notice ? <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${noticeIsError ? "bg-red-100 text-red-800" : "bg-green-100 text-green-800"}`}>{notice}</div> : null}

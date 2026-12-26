@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/auth";
+import { isPrivateBlobUrl } from "@/lib/blob-files";
 
 export async function GET(request) {
   const { user, error } = await requireAuth(request);
@@ -39,7 +40,7 @@ export async function GET(request) {
         title: resource.title,
         description: resource.description,
         type: resource.type,
-        fileUrl: resource.fileUrl,
+        fileUrl: isPrivateBlobUrl(resource.fileUrl) ? `/api/resources/${resource.id}/download` : resource.fileUrl,
         fileName: resource.fileName,
         fileSize: resource.fileSize,
         mimeType: resource.mimeType,

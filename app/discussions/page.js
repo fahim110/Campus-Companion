@@ -382,11 +382,11 @@ export default function DiscussionsPage() {
                   </p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   {filteredQuestions.map((question) => (
                     <article
                       key={question.id}
-                      className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6"
+                      className="flex h-full min-h-64 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6"
                     >
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
@@ -409,7 +409,7 @@ export default function DiscussionsPage() {
                         {question.body}
                       </p>
 
-                      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                         <div className="text-sm text-slate-500">
                           Asked by{" "}
                           <span className="font-medium text-slate-700">

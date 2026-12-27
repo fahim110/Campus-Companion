@@ -6,13 +6,17 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node scripts/patch-pptx-browser.cjs"
   },
   "dependencies": {
     "@prisma/client": "6.19.3",
+    "@vercel/blob": "^2.9.0",
+    "googleapis": "^191.0.0",
     "leaflet": "^1.9.4",
     "next": "16.5.0",
     "pdfjs-dist": "^6.5.438",
+    "pptx-browser": "4.1.5",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-leaflet": "^5.0.0",
@@ -27,5 +31,14 @@
     "eslint-config-next": "16.5.0",
     "prisma": "6.19.3",
     "tailwindcss": "4.3.3"
+  },
+  "overrides": {
+  "deepmerge-ts@^7": "8.0.2",
+  "effect": "3.22.1"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true
   }
 }

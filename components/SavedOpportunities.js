@@ -1,13 +1,26 @@
 
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
+const APPLICATION_STATUSES = [
+  { value: "SAVED", label: "Saved" },
+  { value: "APPLIED", label: "Applied" },
+  { value: "SHORTLISTED", label: "Shortlisted" },
+  { value: "INTERVIEW", label: "Interview" },
+  { value: "OFFERED", label: "Offered" },
+  { value: "REJECTED", label: "Rejected" },
+  { value: "WITHDRAWN", label: "Withdrawn" },
+];
+
 export default function SavedOpportunities() {
   const [opportunities, setOpportunities] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [savingId, setSavingId] = useState(null);
+  const [removingId, setRemovingId] = useState(null);
 
   async function loadSavedOpportunities() {
     try {
@@ -29,8 +42,60 @@ export default function SavedOpportunities() {
     }
   }
 
+  function updateLocalField(id, field, value) {
+    setOpportunities((current) =>
+      current.map((item) =>
+        item.id === id ? { ...item, [field]: value } : item
+      )
+    );
+  }
+
+  async function updateApplicationTracking(item) {
+    try {
+      setSavingId(item.id);
+      setError("");
+
+      const response = await fetch(`/api/opportunities/${item.id}/save`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          status: item.status || "SAVED",
+          notes: item.notes || "",
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Could not update application tracking."
+        );
+      }
+
+      setOpportunities((current) =>
+        current.map((opportunity) =>
+          opportunity.id === item.id
+            ? {
+                ...opportunity,
+                ...data.savedOpportunity,
+              }
+            : opportunity
+        )
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSavingId(null);
+    }
+  }
+
   async function removeSavedOpportunity(id) {
     try {
+      setRemovingId(id);
+      setError("");
+
       const response = await fetch(`/api/opportunities/${id}/save`, {
         method: "DELETE",
       });
@@ -46,6 +111,8 @@ export default function SavedOpportunities() {
       );
     } catch (err) {
       setError(err.message);
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -61,7 +128,7 @@ export default function SavedOpportunities() {
             Saved Opportunities
           </h1>
           <p className="mt-2 text-gray-600">
-            Opportunities you have saved for later.
+            Manage your saved opportunities and track your applications.
           </p>
         </div>
 
@@ -77,7 +144,7 @@ export default function SavedOpportunities() {
           </p>
         )}
 
-        {!loading && !error && opportunities.length === 0 && (
+        {!loading && opportunities.length === 0 && !error && (
           <div className="rounded-xl border bg-white p-10 text-center">
             <h2 className="text-xl font-semibold text-gray-800">
               No saved opportunities yet
@@ -116,7 +183,61 @@ export default function SavedOpportunities() {
                 </p>
               )}
 
-              <div className="mt-5 flex flex-wrap gap-3">
+              <div className="mt-5 border-t pt-4">
+                <h3 className="mb-3 font-semibold text-gray-900">
+                  Application Tracking
+                </h3>
+
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Application Status
+                </label>
+
+                <select
+                  value={item.status || "SAVED"}
+                  onChange={(e) =>
+                    updateLocalField(item.id, "status", e.target.value)
+                  }
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                >
+                  {APPLICATION_STATUSES.map((status) => (
+                    <option key={status.value} value={status.value}>
+                      {status.label}
+                    </option>
+                  ))}
+                </select>
+
+                <label className="mb-2 mt-4 block text-sm font-medium text-gray-700">
+                  Personal Notes
+                </label>
+
+                <textarea
+                  value={item.notes || ""}
+                  onChange={(e) =>
+                    updateLocalField(item.id, "notes", e.target.value)
+                  }
+                  placeholder="Add application details, interview dates, reminders..."
+                  rows={3}
+                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                />
+
+                {item.appliedAt && (
+                  <p className="mt-2 text-xs text-gray-500">
+                    First applied:{" "}
+                    {new Date(item.appliedAt).toLocaleDateString()}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => updateApplicationTracking(item)}
+                  disabled={savingId === item.id}
+                  className="mt-3 w-full rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {savingId === item.id ? "Saving..." : "Save Changes"}
+                </button>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   href={`/opportunities/${item.id}`}
                   className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
@@ -127,9 +248,10 @@ export default function SavedOpportunities() {
                 <button
                   type="button"
                   onClick={() => removeSavedOpportunity(item.id)}
-                  className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                  disabled={removingId === item.id}
+                  className="rounded-lg border border-red-300 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                 >
-                  Remove
+                  {removingId === item.id ? "Removing..." : "Remove"}
                 </button>
               </div>
             </article>

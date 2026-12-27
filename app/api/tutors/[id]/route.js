@@ -147,6 +147,9 @@ export async function GET(req, { params }) {
       }
     }
 
+    if (tutor.user.avatarUrl?.startsWith("/api/profile/photo")) {
+      tutor.user.avatarUrl = `/api/profile/photo?userId=${tutor.user.id}&v=${encodeURIComponent(tutor.user.avatarUrl.split("v=")[1] || "")}`;
+    }
     return NextResponse.json(tutor);
   } catch (error) {
     unstable_rethrow(error);

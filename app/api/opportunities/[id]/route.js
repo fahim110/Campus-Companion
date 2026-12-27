@@ -149,6 +149,17 @@ export async function GET(request, { params }) {
       );
     }
 
+    // Record a view only when a student opens an opportunity.
+if (user.role === "STUDENT" && opportunity.isPublished) {
+  await prisma.opportunityEngagement.create({
+    data: {
+      opportunityId: opportunity.id,
+      userId: user.id,
+      type: "VIEW",
+    },
+  });
+}
+
     return NextResponse.json(
       {
         success: true,

@@ -144,6 +144,11 @@ enum AchievementCategory {
   PROFESSIONAL
 }
 
+enum AchievementVisibility {
+  PRIVATE
+  PUBLIC
+}
+
 // =====================================================================
 // COMMON WORKFLOWS (shared by everyone): users, roles, moderation
 // Owner: whoever builds login/registration (agree as a group)
@@ -590,15 +595,16 @@ model GoogleCalendarAccount {
 }
 
 model Achievement {
-  id          Int                 @id @default(autoincrement())
+  id          Int                    @id @default(autoincrement())
   userId      Int
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   title       String
   category    AchievementCategory
-  description String?             @db.Text
+  visibility  AchievementVisibility @default(PRIVATE)
+  description String?                @db.Text
   achievedOn  DateTime
-  evidenceUrl String?             @db.VarChar(500)
-  createdAt   DateTime            @default(now())
+  evidenceUrl String?                @db.VarChar(500)
+  createdAt   DateTime               @default(now())
 
   @@index([userId])
 }

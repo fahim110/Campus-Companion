@@ -17,10 +17,17 @@ export async function GET(request) {
       );
     }
 
+    const responseUser = {
+      ...user,
+      avatarUrl: user.avatarUrl?.startsWith("/api/profile/photo")
+        ? `/api/profile/photo?userId=${user.id}&v=${encodeURIComponent(user.avatarUrl.split("v=")[1] || "")}`
+        : user.avatarUrl,
+    };
+
     return NextResponse.json(
       {
         success: true,
-        user,
+        user: responseUser,
       },
       { status: 200 }
     );

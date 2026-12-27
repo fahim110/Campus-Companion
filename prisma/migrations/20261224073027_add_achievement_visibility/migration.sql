@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `Achievement` ADD COLUMN `visibility` ENUM('PRIVATE', 'PUBLIC') NOT NULL DEFAULT 'PRIVATE';

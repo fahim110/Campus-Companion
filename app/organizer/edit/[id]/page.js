@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
@@ -121,32 +120,37 @@ function EditOpportunityContent() {
   }
 
   const inputClass =
-    "w-full rounded-lg border border-gray-300 px-4 py-3 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+    "w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-emerald-700 focus:ring-2 focus:ring-emerald-100";
 
   const labelClass =
-    "mb-2 block text-sm font-semibold text-gray-700";
+    "mb-2 block text-sm font-semibold text-slate-700";
+
+  const sectionTitleClass =
+    "mb-4 text-xl font-bold text-slate-900";
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-gray-50 p-8">
-        <p className="text-center text-gray-500">
-          Loading opportunity...
-        </p>
+      <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 text-slate-900 sm:px-6">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm font-medium text-slate-500">
+            Loading opportunity...
+          </p>
+        </div>
       </main>
     );
   }
 
   if (!form) {
     return (
-      <main className="min-h-screen bg-gray-50 p-8">
-        <div className="mx-auto max-w-xl rounded-xl bg-white p-6">
-          <p className="text-red-600">
+      <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 text-slate-900 sm:px-6">
+        <div className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <p className="text-sm text-red-600">
             {error || "Opportunity not found."}
           </p>
 
           <button
             onClick={() => router.push("/organizer")}
-            className="mt-4 text-blue-600 hover:underline"
+            className="mt-4 rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-900"
           >
             Back to Dashboard
           </button>
@@ -156,35 +160,46 @@ function EditOpportunityContent() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-8">
+    <main className="min-h-screen bg-[#f4f2eb] px-4 py-7 text-slate-900 sm:px-6 sm:py-9 lg:px-8">
       <div className="mx-auto max-w-3xl">
 
-        <a
-          href="/organizer"
-          className="text-sm font-medium text-blue-600 hover:underline"
-        >
-          ← Back to Dashboard
-        </a>
+        {/* Page Header */}
+        <header className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="mb-2 text-xs font-bold uppercase tracking-widest text-emerald-800">
+              Campus Companion
+            </p>
 
-        <h1 className="mb-2 mt-4 text-3xl font-bold text-gray-900">
-          Edit Opportunity
-        </h1>
+            <h1 className="text-3xl font-bold text-slate-900">
+              Edit Opportunity
+            </h1>
 
-        <p className="mb-6 text-gray-600">
-          Update the information of your opportunity.
-        </p>
+            <p className="mt-2 text-sm text-slate-600">
+              Update the information of your opportunity.
+            </p>
+          </div>
+
+          <a
+            href="/organizer"
+            className="rounded-lg border border-emerald-800 px-5 py-3 text-center text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50"
+          >
+            Back to Dashboard
+          </a>
+        </header>
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-6 rounded-xl border bg-white p-6 shadow-sm sm:p-8"
+          className="space-y-8 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
         >
+          {/* Basic Information */}
           <section>
-            <h2 className="mb-4 text-xl font-bold">
+            <h2 className={sectionTitleClass}>
               Basic Information
             </h2>
 
             <div className="mb-5">
               <label className={labelClass}>Title *</label>
+
               <input
                 name="title"
                 value={form.title}
@@ -197,6 +212,7 @@ function EditOpportunityContent() {
 
             <div className="mb-5">
               <label className={labelClass}>Description *</label>
+
               <textarea
                 name="description"
                 value={form.description}
@@ -209,7 +225,10 @@ function EditOpportunityContent() {
             </div>
 
             <div className="mb-5">
-              <label className={labelClass}>Organization Name *</label>
+              <label className={labelClass}>
+                Organization Name *
+              </label>
+
               <input
                 name="organizationName"
                 value={form.organizationName}
@@ -221,7 +240,10 @@ function EditOpportunityContent() {
             </div>
 
             <div>
-              <label className={labelClass}>Registration URL *</label>
+              <label className={labelClass}>
+                Registration URL *
+              </label>
+
               <input
                 type="url"
                 name="registrationUrl"
@@ -234,15 +256,17 @@ function EditOpportunityContent() {
             </div>
           </section>
 
-          <hr />
+          <hr className="border-slate-200" />
 
+          {/* Classification */}
           <section>
-            <h2 className="mb-4 text-xl font-bold">
+            <h2 className={sectionTitleClass}>
               Classification
             </h2>
 
             <div className="mb-5">
               <label className={labelClass}>Scope</label>
+
               <select
                 name="scope"
                 value={form.scope}
@@ -256,6 +280,7 @@ function EditOpportunityContent() {
 
             <div className="mb-5">
               <label className={labelClass}>Category</label>
+
               <select
                 name="category"
                 value={form.category}
@@ -281,18 +306,20 @@ function EditOpportunityContent() {
                 name="isAcademic"
                 checked={form.isAcademic}
                 onChange={handleChange}
-                className="h-5 w-5 accent-blue-600"
+                className="h-5 w-5 accent-emerald-800"
               />
-              <span className="text-sm font-medium text-gray-700">
+
+              <span className="text-sm font-medium text-slate-700">
                 Academic opportunity
               </span>
             </label>
           </section>
 
-          <hr />
+          <hr className="border-slate-200" />
 
+          {/* Important Dates */}
           <section>
-            <h2 className="mb-4 text-xl font-bold">
+            <h2 className={sectionTitleClass}>
               Important Dates
             </h2>
 
@@ -302,7 +329,10 @@ function EditOpportunityContent() {
               ["deadline", "Registration Deadline"],
             ].map(([name, label]) => (
               <div className="mb-5" key={name}>
-                <label className={labelClass}>{label}</label>
+                <label className={labelClass}>
+                  {label}
+                </label>
+
                 <input
                   type="datetime-local"
                   name={name}
@@ -314,15 +344,19 @@ function EditOpportunityContent() {
             ))}
           </section>
 
-          <hr />
+          <hr className="border-slate-200" />
 
+          {/* Location */}
           <section>
-            <h2 className="mb-4 text-xl font-bold">
-              Location
+            <h2 className={sectionTitleClass}>
+              Location Information
             </h2>
 
             <div className="mb-5">
-              <label className={labelClass}>Location Name</label>
+              <label className={labelClass}>
+                Location Name
+              </label>
+
               <input
                 name="locationName"
                 value={form.locationName}
@@ -334,6 +368,7 @@ function EditOpportunityContent() {
 
             <div className="mb-5">
               <label className={labelClass}>Address</label>
+
               <textarea
                 name="address"
                 value={form.address}
@@ -347,6 +382,7 @@ function EditOpportunityContent() {
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>Latitude</label>
+
                 <input
                   type="number"
                   step="any"
@@ -359,6 +395,7 @@ function EditOpportunityContent() {
 
               <div>
                 <label className={labelClass}>Longitude</label>
+
                 <input
                   type="number"
                   step="any"
@@ -371,22 +408,24 @@ function EditOpportunityContent() {
             </div>
           </section>
 
+          {/* Feedback */}
           {error && (
-            <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {error}
             </div>
           )}
 
           {message && (
-            <div className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
               {message}
             </div>
           )}
 
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          {/* Submit */}
+          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:justify-end">
             <a
               href="/organizer"
-              className="rounded-lg border px-6 py-3 text-center font-semibold text-gray-700 hover:bg-gray-50"
+              className="rounded-lg border border-slate-300 px-6 py-3 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               Cancel
             </a>
@@ -394,7 +433,7 @@ function EditOpportunityContent() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-emerald-800 px-6 py-3 text-sm font-semibold text-white transition hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>
@@ -409,8 +448,8 @@ export default function EditOpportunityPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-gray-50 p-8">
-          <p className="text-center text-gray-500">
+        <main className="min-h-screen bg-[#f4f2eb] px-4 py-8 text-slate-900">
+          <p className="text-center text-sm font-medium text-slate-500">
             Loading edit page...
           </p>
         </main>

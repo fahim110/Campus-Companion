@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth, requireRole } from "@/lib/auth";
 import { removeResourceFile, saveResourceFile } from "@/lib/resource-files";
+import { deletePrivateBlob, inspectPrivateBlob, isPrivateBlobUrl } from "@/lib/blob-files";
 import { ALLOWED_FILE_EXTENSIONS, MAX_FILE_SIZE, RESOURCE_TYPES } from "@/lib/resource-constants";
 
 function resourceResponse(resource) {
@@ -10,7 +11,7 @@ function resourceResponse(resource) {
     title: resource.title,
     description: resource.description,
     type: resource.type,
-    fileUrl: resource.fileUrl,
+    fileUrl: isPrivateBlobUrl(resource.fileUrl) ? `/api/resources/${resource.id}/download` : resource.fileUrl,
     fileName: resource.fileName,
     fileSize: resource.fileSize,
     mimeType: resource.mimeType,
@@ -113,6 +114,71 @@ export async function GET(request) {
 export async function POST(request) {
   const { user, error } = await requireRole(["STUDENT"], request);
   if (error) return error;
+
+  if (request.headers.get("content-type")?.includes("application/json")) {
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "The upload details are invalid." }, { status: 400 });
+    }
+
+    const blobUrl = typeof body?.blobUrl === "string" ? body.blobUrl : "";
+    const fileName = typeof body?.fileName === "string" ? body.fileName.replace(/\\/g, "/").split("/").pop().replace(/[\r\n"]/g, "_") : "";
+    const title = typeof body?.title === "string" ? body.title.trim() : "";
+    const description = typeof body?.description === "string" ? body.description.trim() : "";
+    const courseCode = typeof body?.courseCode === "string" ? body.courseCode.trim().toUpperCase() : "";
+    const type = typeof body?.type === "string" ? body.type : "OTHER";
+
+    if (!blobUrl || !fileName) return NextResponse.json({ error: "Choose a file to upload." }, { status: 400 });
+    if (!title) return NextResponse.json({ error: "Title is required." }, { status: 400 });
+    if (title.length > 200) return NextResponse.json({ error: "Title must be 200 characters or fewer." }, { status: 400 });
+    if (description.length > 5000) return NextResponse.json({ error: "Description must be 5000 characters or fewer." }, { status: 400 });
+    if (!RESOURCE_TYPES.includes(type)) return NextResponse.json({ error: "Choose a valid resource type." }, { status: 400 });
+
+    const extension = fileName.includes(".") ? `.${fileName.split(".").pop().toLowerCase()}` : "";
+    if (!ALLOWED_FILE_EXTENSIONS.has(extension)) return NextResponse.json({ error: "This file type is not supported." }, { status: 400 });
+    if (courseCode.length > 100) return NextResponse.json({ error: "Course must be 100 characters or fewer." }, { status: 400 });
+
+    try {
+      const blob = await inspectPrivateBlob(blobUrl, `resources/${user.id}/`);
+      if (blob.size > MAX_FILE_SIZE) {
+        await deletePrivateBlob(blobUrl).catch(() => {});
+        return NextResponse.json({ error: "Files must be 10 MB or smaller." }, { status: 400 });
+      }
+
+      let courseId = null;
+      if (courseCode) {
+        const course = await prisma.course.upsert({
+          where: { code: courseCode },
+          update: {},
+          create: { code: courseCode, name: courseCode },
+          select: { id: true },
+        });
+        courseId = course.id;
+      }
+
+      const resource = await prisma.resource.create({
+        data: {
+          uploaderId: user.id,
+          courseId,
+          title,
+          description: description || null,
+          type,
+          fileUrl: blobUrl,
+          fileName,
+          fileSize: blob.size,
+          mimeType: blob.contentType || null,
+        },
+        include: resourceRelations,
+      });
+      return NextResponse.json({ resource: resourceResponse(resource) }, { status: 201 });
+    } catch (uploadError) {
+      await deletePrivateBlob(blobUrl).catch(() => {});
+      console.error("Resource Blob save error:", uploadError);
+      return NextResponse.json({ error: "The resource could not be saved. Please try uploading it again." }, { status: 500 });
+    }
+  }
 
   let form;
   try {
